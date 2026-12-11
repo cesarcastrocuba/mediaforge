@@ -7,6 +7,9 @@ use semantic versioning.
 
 ### Added
 
+- Phase 1 architecture decisions `MF-DEC-002` to `MF-DEC-009`: video engine, cloned voice,
+  hardware, voice recordings, scripts, format and subtitles, hosting and avatar. No code yet; no
+  published video changes.
 - Phase 0 skeleton (`MF-DEC-001`): the CoreForge SDLC baseline (`hygiene`, `code` and `release`
   workflows pinned to CoreForge `v0.7.0`, CodeQL by default setup, Dependabot, `SECURITY.md`,
   `_typos.toml`, `.editorconfig`).
