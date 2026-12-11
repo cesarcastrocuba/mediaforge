@@ -1,0 +1,30 @@
+name: code
+
+# The code tier of the SDLC baseline: Ruff, mypy, dependency audit and licences.
+# Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
+# CodeQL runs through GitHub's default setup, turned on by CoreForge's sdlc/repo-settings.sh.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    permissions:
+      contents: read
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@c898c25f87892e173887d4ed7a19f19de2e39892 # v0.7.0
+    with:
+      enforce: true
+      install: python -m pip install -e ".[dev]"
+      ruff-select: E4,E7,E9,F,B,I,UP
+      ruff-paths: src tests
+      ruff-format: true
+      mypy-paths: src

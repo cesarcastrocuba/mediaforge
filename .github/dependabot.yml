@@ -1,0 +1,38 @@
+# SDLC baseline (sdlc/README.md in CoreForge): weekly, grouped updates with a seven-day cooldown,
+# so a freshly published release is not picked up before others have seen it. The `uv` entry moves
+# uv.lock; the `pip` entry moves requirements-site.txt.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: deps
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      site:
+        patterns: ["*"]
+    commit-message:
+      prefix: deps

@@ -1,0 +1,30 @@
+# Command line
+
+`mediaforge` follows the forge contract of CoreForge
+([`docs/contract.md`](https://github.com/cesarcastrocuba/coreforge/blob/main/docs/contract.md)):
+every command builds one result, prints one line per problem then a summary (or, with `--json`,
+one `coreforge.result/v1` document), and exits `0` with no error, `1` when a check found an error
+and `2` when the command could not run. `--verbose` also prints `info` lines.
+
+| Command | What it answers | Built on |
+| --- | --- | --- |
+| `mediaforge doctor` | Can this machine build? Which tool versions are installed? | `coreforge.doctor` with MediaForge's requirement list |
+| `mediaforge status [--offline]` | Which CoreForge, DesignForge and DiagramForge releases this repository pins and which are installed; whether a newer release is out; the videos (none yet) | `coreforge.pins` |
+| `mediaforge release X.Y.Z [--notes FILE]` | Is this commit ready to tag `vX.Y.Z`, and what are its notes? | `coreforge.release.release_check` |
+
+## Problem codes
+
+| Code | Command | Severity |
+| --- | --- | --- |
+| `missing-required`, `missing-optional`, `version-too-old`, `version-unknown` | `doctor` | from CoreForge |
+| `pin-not-exact` | `status` | error: a pin names a branch or a short commit |
+| `pin-without-tag` | `status` | warning: a pin has no `# vX.Y.Z` comment |
+| `pin-outdated` | `status` | info: a newer release of a pinned forge is out |
+| `remote-unreachable` | `status` | warning: a remote could not be asked for its tags |
+| `version-invalid`, `version-mismatch`, `version-file-missing`, `changelog-missing`, `changelog-section-missing`, `tag-exists` | `release` | error, from CoreForge |
+
+## Doctor requirements
+
+Only what the skeleton uses: `git` (required), `uv` (optional) and the `coreforge` package. The
+video engine, voices, subtitles and hardware each add their requirements once the Owner decides
+them (Phase 1).

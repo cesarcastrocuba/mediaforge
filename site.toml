@@ -1,0 +1,35 @@
+# The MediaForge documentation site, built by CoreForge's docs-site generator with the DesignForge
+# site theme (.github/workflows/pages.yml) and published at the url below.
+title = "MediaForge"
+description = "Videos of the forges' books: one video per chapter, narrated and reproducible from the book repositories."
+url = "https://cesarcastrocuba.github.io/mediaforge/"
+repository = "https://github.com/cesarcastrocuba/mediaforge"
+footer = "MediaForge · MIT License"
+
+[[pages]]
+source = "README.md"
+title = "Overview"
+
+[[pages]]
+source = "docs/cli.md"
+title = "Command line"
+
+[[pages]]
+source = "docs/decisions.md"
+title = "Decisions"
+
+[[pages]]
+source = "STATUS.md"
+title = "Status"
+
+[[pages]]
+source = "CHANGELOG.md"
+title = "Changelog"
+
+[[pages]]
+source = "CONTRIBUTING.md"
+title = "Contributing"
+
+[[pages]]
+source = "SECURITY.md"
+title = "Security"
