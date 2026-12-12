@@ -81,8 +81,8 @@ wheels = [
 
 [[package]]
 name = "coreforge"
-version = "0.13.1"
-source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=52c4c12f45785e020cd92630713301ff663550a9#52c4c12f45785e020cd92630713301ff663550a9" }
+version = "0.15.0"
+source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=71511764f2be701be908e82c12bc8e51635ac097#71511764f2be701be908e82c12bc8e51635ac097" }
 
 [[package]]
 name = "iniconfig"
@@ -183,7 +183,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=52c4c12f45785e020cd92630713301ff663550a9" },
+    { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=71511764f2be701be908e82c12bc8e51635ac097" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.7" },

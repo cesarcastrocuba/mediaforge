@@ -11,7 +11,7 @@ requires-python = ">=3.14"
 license = { text = "MIT" }
 dependencies = [
   # The forge contract: result model, doctor, pins and release checks (CF-DEC-002).
-  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@52c4c12f45785e020cd92630713301ff663550a9", # v0.14.0
+  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@71511764f2be701be908e82c12bc8e51635ac097", # v0.15.0
 ]
 
 [project.optional-dependencies]
