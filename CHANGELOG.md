@@ -7,6 +7,7 @@ use semantic versioning.
 
 ### Changed
 
+- Pins CoreForge v0.17.0 (`5e2e9eb`, testing strategy `PLAT-DEC-007`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.16.0 (`238e733`) and DesignForge v0.8.0 (`f9650df`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.15.0 (`7151176`), DesignForge v0.7.0 (`f375aff`) and DiagramForge v0.3.0 (`541d133`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.14.0 (`52c4c12`) and DesignForge v0.6.0 (`47f8503`) where used; the CONTRIBUTING stack table is regenerated.
