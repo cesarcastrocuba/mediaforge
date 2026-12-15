@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `tools/voice-blindtest`: pins `setuptools==80.9.0` in the Chatterbox environment, because the PerTh
+  watermark (`resemble-perth` 1.0.1) imports `pkg_resources`, which setuptools 81 removed; `run.ps1`
+  now checks for uv first and refreshes existing environments when a pin changes.
+
 ### Added
 
 - `tools/voice-blindtest`: the cloned-voice blind test of `MF-DEC-003` for the Owner's Windows GPU

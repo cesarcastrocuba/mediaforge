@@ -22,14 +22,20 @@ $refText = Join-Path $Voice "recordings\en\$Reference.txt"
 if (-not (Test-Path $refText)) { $refText = Join-Path $Voice "prompts\en\$Reference.txt" }
 if (-not (Test-Path $ref)) { throw "Reference recording not found: $ref" }
 
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    throw "uv not found: install it (winget install --id=astral-sh.uv -e), then open a new PowerShell."
+}
+$env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
+
 Invoke-Step "GPU" { nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv }
 
 foreach ($env_name in "chatterbox", "qwen", "whisper") {
     $venv = ".venv-$env_name"
     if (-not (Test-Path $venv)) {
         Invoke-Step "Create $venv" { uv venv $venv --python 3.12 }
-        Invoke-Step "Install $env_name" { uv pip install --python $venv -r "requirements-$env_name.txt" --torch-backend auto }
     }
+    # Re-run on every start, so a changed pin reaches an existing environment (a no-op otherwise).
+    Invoke-Step "Install $env_name" { uv pip install --python $venv -r "requirements-$env_name.txt" --torch-backend auto }
 }
 
 Invoke-Step "Chatterbox Multilingual" { & .\.venv-chatterbox\Scripts\python.exe engine.py --engine chatterbox --ref $ref --ref-text $refText }
