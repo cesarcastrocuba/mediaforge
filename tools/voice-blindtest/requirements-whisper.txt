@@ -1,1 +1,4 @@
 faster-whisper==1.2.1
+# faster-whisper 1.2.1 passes metadata_errors to av.open, which PyAV 19 no longer accepts; 16.0.1
+# still does and ships a Windows wheel for Python 3.12.
+av==16.0.1
