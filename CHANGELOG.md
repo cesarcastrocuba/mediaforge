@@ -7,6 +7,7 @@ use semantic versioning.
 
 ### Changed
 
+- Pins CoreForge v0.19.0 (`c4ab4f0`: security tests, blocking architecture and coverage checks, `PLAT-DEC-007`) where used; the generated blocks are refreshed. The code tier measures coverage (floor 90 %); releases attach a CycloneDX SBOM and attestations.
 - Pins CoreForge v0.17.0 (`5e2e9eb`, testing strategy `PLAT-DEC-007`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.16.0 (`238e733`) and DesignForge v0.8.0 (`f9650df`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.15.0 (`7151176`), DesignForge v0.7.0 (`f375aff`) and DiagramForge v0.3.0 (`541d133`) where used; the CONTRIBUTING stack table is regenerated.
