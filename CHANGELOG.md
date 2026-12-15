@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `tools/voice-blindtest`: the cloned-voice blind test of `MF-DEC-003` for the Owner's Windows GPU
+  (`MF-DEC-004`): Chatterbox Multilingual and Qwen3-TTS each in its own pinned environment, three
+  trailer passages, random A/B labels, a scores sheet, faster-whisper word error rate, GPU time
+  per minute of audio and peak VRAM. Nothing it generates is committed (`MF-DEC-005`).
+
 ### Changed
 
 - The documentation checks (`PLAT-DEC-008`): the hygiene "Documentation"
