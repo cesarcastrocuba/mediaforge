@@ -2,6 +2,11 @@
 
 What changes and why. Link the decision (`MF-DEC-NNN`) and any issue.
 
+## Documentation
+
+<!-- The "Documentation" check reads this section (PLAT-DEC-008). Keep one line: -->
+Docs: updated (list the files) | not needed because <reason>
+
 ## Callers
 
 - Does this change a published video, its subtitles or its metadata? Yes / No

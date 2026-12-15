@@ -22,4 +22,7 @@ jobs:
       contents: read
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@c4ab4f01ca9819c9e5212117caf9191abb1bcae2 # v0.19.0
     with:
+      # Documentation checks (PLAT-DEC-008): report-only for a week, then true.
+      docs-enforce: false
+      docs-install: "python -m pip install --quiet ."
       enforce: true
