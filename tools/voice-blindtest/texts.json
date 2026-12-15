@@ -1,0 +1,20 @@
+{
+  "note": "The same three passages for every engine: the spoken text of three trailer scenes, one per book (MF-DEC-003).",
+  "passages": [
+    {
+      "id": "p1",
+      "source": "handbook-solutions-architecture video/trailer/script.md, scene 2",
+      "text": "The Solutions Architecture Handbook is a practitioner reference for designing, evaluating, documenting and governing solution architectures. It is written to be consulted during real design work and reviews, not read once and forgotten."
+    },
+    {
+      "id": "p2",
+      "source": "handbook-software-architecture video/trailer/script.md, scene 5",
+      "text": "You will define module and service boundaries from the domain and enforce them in code, with tests that fail when the structure erodes, so the architecture is something you can check, not just a diagram on a wall."
+    },
+    {
+      "id": "p3",
+      "source": "handbook-enterprise-architecture video/trailer/script.md, scene 3",
+      "text": "It completes an architecture trilogy. Solutions and software architecture both assume an enterprise context: principles, standards, a portfolio, a target and a roadmap. This book provides that context, and it listens to the evidence that comes back from what was actually built."
+    }
+  ]
+}
