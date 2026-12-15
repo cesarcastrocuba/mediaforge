@@ -7,6 +7,12 @@ use semantic versioning.
 
 ### Changed
 
+- The documentation checks (`PLAT-DEC-008`): the hygiene "Documentation"
+  job (report-only for a week), `doc-currency.toml`, generated versions, links and test blocks in
+  `CONTRIBUTING.md` and a Documentation line in the pull request template.
+
+### Changed
+
 - Pins CoreForge v0.19.0 (`c4ab4f0`: security tests, blocking architecture and coverage checks, `PLAT-DEC-007`) where used; the generated blocks are refreshed. The code tier measures coverage (floor 90 %); releases attach a CycloneDX SBOM and attestations.
 - Pins CoreForge v0.17.0 (`5e2e9eb`, testing strategy `PLAT-DEC-007`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.16.0 (`238e733`) and DesignForge v0.8.0 (`f9650df`) where used; the CONTRIBUTING stack table is regenerated.
