@@ -88,7 +88,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _settings(root: Path, **voice: str) -> Settings:
-    values = {"reference": "voice.wav", "consent": "My own voice, my consent.", **voice}
+    values = {"reference": "voice.wav", "consent": "My own voice, my consent.", "model_revision": "abc123", **voice}
     return Settings(sources=Sources(books="books"), voice=Voice(**values), output=Output(cache=str(root / "cache")))
 
 
@@ -299,3 +299,33 @@ def test_doctor_checks_the_voice_profile_and_tools(project: Path) -> None:
     result = doctor((), settings=_settings(project, reference="missing.wav", consent=""), root=project, tools=project)
     assert [p.code for p in result.problems] == ["no-voice", "no-consent", "no-tools"]
     assert doctor((), settings=_settings(project), root=project, tools=pipeline.tools_folder()).problems == []
+
+
+def test_unchanged_narration_and_video_are_not_made_again(project: Path) -> None:
+    settings = _settings(project)
+    first = Fake()
+    pipeline.build(["example"], settings, root=project, runner=first)
+    again = Fake()
+    result = pipeline.build(["example"], settings, root=project, runner=again)
+    assert [p.code for p in result.problems] == ["cached", "cached"]
+    assert not any(c[1].endswith(("narrate.py", "check.py")) or c[1:2] == ["render"] for c in again.commands)
+    assert result.artifacts[-3].endswith("video.mp4")
+    book = project / "books" / "handbook-example-architecture" / "book.yaml"
+    book.write_text(BOOK.replace("A handbook.", "Another summary."), encoding="utf-8")
+    changed = Fake()
+    pipeline.build(["example"], settings, root=project, runner=changed)
+    assert not any(c[1].endswith("narrate.py") for c in changed.commands)
+    assert any(c[1:2] == ["render"] for c in changed.commands)
+    forced = Fake()
+    pipeline.build(["example"], settings, root=project, runner=forced, force=True)
+    assert any(c[1].endswith("narrate.py") for c in forced.commands)
+
+
+def test_narration_warns_about_an_unpinned_model(project: Path) -> None:
+    fake = Fake()
+    result = pipeline.narrate(
+        ["example"], _settings(project, model_revision="main"), root=project, runner=fake, mp3=False
+    )
+    assert [p.code for p in result.problems] == ["unpinned-model"]
+    narration = next(c for c in fake.commands if c[1].endswith("narrate.py"))
+    assert narration[narration.index("--revision") + 1] == "main"

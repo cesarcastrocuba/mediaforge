@@ -21,7 +21,10 @@ are required, `sources.books` says where the book repositories are and `output.f
 files go. It creates the two environments with uv in the user's cache folder (or `output.cache`),
 narrates each book, checks it with `check.py`, narrates again with the next seed only the scenes
 above `quality.max_wer` (up to `quality.attempts` takes in all) and exports the MP3 when FFmpeg is
-installed. An NVIDIA GPU makes it fast (MF-DEC-004); without one it runs, slowly, on the CPU.
+installed. An NVIDIA GPU makes it fast (MF-DEC-004); without one it runs, slowly, on the CPU. A book whose script,
+reference recording, voice settings and tools did not change is not narrated again
+(`narration.key`); `--force` does. The weights are loaded at `voice.model_revision`, and
+`metrics.json` records the commit used (`model_revision`), which is the value to pin.
 
 ```sh
 mediaforge narrate solutions software enterprise           # names under sources.books, or paths

@@ -36,6 +36,16 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from mediaforge import script as scriptmd  # noqa: E402
 
+# What ChatterboxMultilingualTTS.from_pretrained downloads in chatterbox-tts 0.1.7.
+WEIGHTS = (
+    "ve.pt",
+    "t3_mtl23ls_v2.safetensors",
+    "s3gen.pt",
+    "grapheme_mtl_merged_expanded_v1.json",
+    "conds.pt",
+    "Cangjie5_TC.json",
+)
+
 TAKE_CHARS = 220  # sentences are grouped into takes of up to this many characters
 PAUSE = {".": 0.42, "?": 0.50, "!": 0.45}  # seconds of silence after a take, by its last mark
 JITTER = 0.06  # +/- seconds added to each pause, from the seed, so joins do not tick like a metronome
@@ -244,6 +254,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path("out"))
     parser.add_argument("--scenes", default="", help="comma-separated scene numbers to regenerate (default: all)")
     parser.add_argument("--seed", type=int, default=1, help="change it for another take of the same text")
+    parser.add_argument("--revision", default="main", help="the model repository commit to load (default: main)")
     parser.add_argument("--language", default="en", help="the language of the script, as Chatterbox names it")
     parser.add_argument("--allow-draft", action="store_true", help="narrate a script that is not approved yet")
     args = parser.parse_args()
@@ -265,7 +276,15 @@ def main() -> int:
     else:
         torch.cuda.reset_peak_memory_stats()
     started = time.perf_counter()
-    model = ChatterboxMultilingualTTS.from_pretrained(device=device)
+    from chatterbox.mtl_tts import REPO_ID
+    from huggingface_hub import snapshot_download
+
+    # The weights at a fixed revision of the model repository (voice.model_revision), so a later
+    # upload cannot change the voice; the folder name of the snapshot is the commit actually used.
+    weights = Path(
+        snapshot_download(repo_id=REPO_ID, repo_type="model", revision=args.revision, allow_patterns=list(WEIGHTS))
+    )
+    model = ChatterboxMultilingualTTS.from_local(weights, device)
     model.prepare_conditionals(str(args.ref))
 
     scenes_path = out / "scenes.json"
@@ -298,6 +317,7 @@ def main() -> int:
     metrics: dict[str, Any] = {
         "book": book,
         "model": "ResembleAI/chatterbox (multilingual)",
+        "model_revision": weights.name,
         "device": torch.cuda.get_device_name(0) if device != "cpu" else platform.processor(),
         "seed": args.seed,
         "scenes_generated": sorted(wanted),

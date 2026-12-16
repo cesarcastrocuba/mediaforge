@@ -9,6 +9,7 @@ voice profile (``voice.reference`` and ``voice.consent``) and, to be fast, an NV
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -21,9 +22,10 @@ from pathlib import Path
 
 from coreforge.result import Result, Severity
 
+from . import __version__
 from . import script as scriptmd
 from .compose import compose_command
-from .config import Settings
+from .config import Settings, as_dict
 
 PRODUCT = "mediaforge"
 ENVIRONMENTS = ("chatterbox", "whisper")  # the blind test's exact pins, one environment each
@@ -148,6 +150,32 @@ def environments(
     return pythons
 
 
+def digest(*parts: str | bytes | Path) -> str:
+    """One SHA-256 of texts, bytes and file contents: what a result depends on."""
+    hasher = hashlib.sha256()
+    for part in parts:
+        data = part.read_bytes() if isinstance(part, Path) else part.encode() if isinstance(part, str) else part
+        hasher.update(hashlib.sha256(data).digest())
+    return hasher.hexdigest()
+
+
+def narration_key(item: Video, ref: Path, settings: Settings, tools: Path) -> str:
+    voice, narrate_tool = settings.voice, tools / "narrate"
+    choices = f"{voice.engine}|{voice.language}|{voice.seed}|{voice.model_revision}|{settings.quality.max_wer}"
+    return digest(item.script, ref, choices, narrate_tool / "narrate.py", narrate_tool / "check.py")
+
+
+def video_key(item: Video, settings: Settings, tools: Path) -> str:
+    inputs = [item.script, item.repo / "book.yaml", item.out / "timings.json", item.out / "narration.wav"]
+    code = [Path(__file__).with_name("compose.py"), tools / "render" / "package-lock.json"]
+    return digest(*inputs, *code, json.dumps(as_dict(settings)["output"], sort_keys=True), __version__)
+
+
+def _cached(out: Path, key_file: str, result_file: str, key: str) -> bool:
+    stored = out / key_file
+    return (out / result_file).is_file() and stored.is_file() and stored.read_text(encoding="utf-8").strip() == key
+
+
 def _retakes(out: Path) -> list[int]:
     qa = out / "qa.json"
     return [int(n) for n in json.loads(qa.read_text(encoding="utf-8")).get("retake", [])] if qa.is_file() else []
@@ -162,6 +190,7 @@ def narrate(
     scenes: str = "",
     allow_draft: bool = False,
     mp3: bool = True,
+    force: bool = False,
     runner: Runner = run,
     environ: Mapping[str, str] | None = None,
 ) -> Result:
@@ -182,13 +211,26 @@ def narrate(
     except RuntimeError as exc:
         result.add("environment", str(exc))
         return result
+    if settings.voice.model_revision == "main":
+        note = "voice.model_revision is main: a new upload of the model can change the voice; pin the"
+        result.add("unpinned-model", f"{note} model_revision of metrics.json", Severity.WARNING)
     env = {"HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_DISABLE_SYMLINKS_WARNING": "1"}
     for item in videos:
+        key = narration_key(item, ref, settings, tools)
+        if not scenes and not force and _cached(item.out, "narration.key", "narration.wav", key):
+            result.add("cached", f"{item.name}: the narration is up to date", Severity.INFO)
+            result.artifacts.append(str(item.out / "narration.wav"))
+            if mp3 and not (item.out / "narration.mp3").is_file():
+                exported = podcast([str(item.repo)], settings, root=root, kind=kind, runner=runner)
+                result.extend(exported.problems)
+                result.artifacts += exported.artifacts
+            continue
+        (item.out / "narration.key").unlink(missing_ok=True)
         wanted, retake, failed = scenes, [], False
         for attempt in range(max(settings.quality.attempts, 1)):
             command = [str(pythons["chatterbox"]), str(tools / "narrate" / "narrate.py"), "--script", str(item.script)]
             command += ["--ref", str(ref), "--out", str(item.out.parent), "--seed", str(settings.voice.seed + attempt)]
-            command += ["--language", settings.voice.language]
+            command += ["--language", settings.voice.language, "--revision", settings.voice.model_revision]
             command += ["--scenes", wanted] if wanted else []
             command += ["--allow-draft"] if allow_draft else []
             if runner(command, tools / "narrate", env):
@@ -211,6 +253,8 @@ def narrate(
         if retake:
             note = f"{item.name}: scenes {retake} are above quality.max_wer after {settings.quality.attempts} takes"
             result.add("retake", f"{note}; listen to them (see {item.out / 'qa.json'})", Severity.WARNING)
+        elif not scenes:
+            (item.out / "narration.key").write_text(key + "\n", encoding="utf-8")
         result.artifacts.append(str(item.out / "narration.wav"))
         if mp3:
             exported = podcast(
@@ -285,6 +329,7 @@ def render(
     *,
     root: Path = Path("."),
     kind: str = "trailer",
+    force: bool = False,
     runner: Runner = run,
     environ: Mapping[str, str] | None = None,
 ) -> Result:
@@ -308,6 +353,14 @@ def render(
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     out = settings.output
     for item in videos:
+        files = [str(item.out / name) for name in ("video.mp4", "poster.jpg", "captions.vtt")]
+        ready = all((item.out / name).is_file() for name in ("narration.wav", "timings.json"))
+        key = video_key(item, settings, tools) if ready else ""  # compose reports what is missing
+        if key and not force and _cached(item.out, "video.key", "video.mp4", key):
+            result.add("cached", f"{item.name}: the video is up to date", Severity.INFO)
+            result.artifacts += files
+            continue
+        (item.out / "video.key").unlink(missing_ok=True)
         project = item.out / "project"
         composed = compose_command(item.repo, kind, item.out, project, out)
         if composed.problems:
@@ -328,7 +381,8 @@ def render(
             continue
         shutil.copyfile(project / "captions.vtt", item.out / "captions.vtt")
         draft.unlink(missing_ok=True)  # the step before loudness; video.mp4 is the result
-        result.artifacts += [str(final), str(item.out / "poster.jpg"), str(item.out / "captions.vtt")]
+        (item.out / "video.key").write_text(key + "\n", encoding="utf-8")
+        result.artifacts += files
     return result
 
 
@@ -339,6 +393,7 @@ def build(
     root: Path = Path("."),
     kind: str = "trailer",
     narration: bool = True,
+    force: bool = False,
     runner: Runner = run,
     environ: Mapping[str, str] | None = None,
 ) -> Result:
@@ -346,7 +401,7 @@ def build(
     result = Result(command="build", product=PRODUCT)
     ready = list(books)
     if narration:
-        narrated = narrate(books, settings, root=root, kind=kind, runner=runner, environ=environ)
+        narrated = narrate(books, settings, root=root, kind=kind, force=force, runner=runner, environ=environ)
         result.extend(narrated.problems)
         result.artifacts += narrated.artifacts
         if any(p.code in ("bad-input", "missing-tool", "environment") for p in narrated.problems):
@@ -354,7 +409,7 @@ def build(
         failed = set(narrated.data.get("failed", []))
         ready = [b for b in books if video(find_book(b, settings, root), kind, settings, root).name not in failed]
     if ready:
-        rendered = render(ready, settings, root=root, kind=kind, runner=runner, environ=environ)
+        rendered = render(ready, settings, root=root, kind=kind, force=force, runner=runner, environ=environ)
         result.extend(rendered.problems)
         result.artifacts += rendered.artifacts
     return result
