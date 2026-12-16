@@ -86,11 +86,7 @@ def test_takes_group_sentences_and_share_their_time():
     assert timed == [("abcd", 1.0, 2.0), ("abcdefghijkl", 2.0, 5.0)]
 
 
-<<<<<<< HEAD
 def _narrate():
-=======
-def test_plausible_takes_reject_cut_and_runaway_audio():
->>>>>>> origin/main
     spec = importlib.util.spec_from_file_location("narrate", TOOL / "narrate.py")
     assert spec and spec.loader
     narrate = importlib.util.module_from_spec(spec)
@@ -99,8 +95,15 @@ def test_plausible_takes_reject_cut_and_runaway_audio():
         spec.loader.exec_module(narrate)
     finally:
         sys.path.remove(str(TOOL))
-<<<<<<< HEAD
     return narrate
+
+
+def test_plausible_takes_reject_cut_and_runaway_audio():
+    narrate = _narrate()
+    text = "x" * 100
+    assert narrate.plausible(text, 7.0)
+    assert not narrate.plausible(text, 0.12)
+    assert not narrate.plausible(text, 30.0)
 
 
 def test_speech_span_leaves_out_stray_noises_but_keeps_pauses_and_short_words():
@@ -121,12 +124,6 @@ def test_speech_span_leaves_out_stray_noises_but_keeps_pauses_and_short_words():
     assert narrate.speech_span(faint, lambda start, end: False) == (20, 155)
     # A take that is only a quiet sound keeps it.
     assert narrate.speech_span(silence * 5 + breath * 5 + silence * 5) == (5, 10)
-=======
-    text = "x" * 100
-    assert narrate.plausible(text, 7.0)
-    assert not narrate.plausible(text, 0.12)
-    assert not narrate.plausible(text, 30.0)
->>>>>>> origin/main
 
 
 def test_the_gpu_scripts_parse():
