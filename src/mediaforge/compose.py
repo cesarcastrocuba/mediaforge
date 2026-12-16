@@ -206,7 +206,11 @@ def scene_html(
     )
 
 
+DESIGN_WIDTH = 1920  # the scenes are laid out at this width and zoomed to output.width
+
+
 def stylesheet(color: dict[str, str], width: int = WIDTH, height: int = HEIGHT) -> str:
+    scale = width / DESIGN_WIDTH
     return f"""
 @font-face {{ font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; }}
 @font-face {{ font-family: Inter; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 600; }}
@@ -215,7 +219,8 @@ def stylesheet(color: dict[str, str], width: int = WIDTH, height: int = HEIGHT) 
 html, body {{ width: {width}px; height: {height}px; overflow: hidden; background: {color["canvas"]}; }}
 #root {{ position: relative; width: {width}px; height: {height}px; font-family: Inter, sans-serif;
   color: {color["text"]}; background: {color["canvas"]}; }}
-#root::before {{ content: ""; position: absolute; inset: 0 0 auto 0; height: 14px; background: {color["accent_solid"]}; }}
+#root::before {{ content: ""; position: absolute; inset: 0 0 auto 0; height: {14 * scale:.2f}px; background: {color["accent_solid"]}; }}
+#root > * {{ zoom: {scale:.6f}; }}
 .footer {{ position: absolute; left: 160px; right: 160px; bottom: 56px; display: flex; justify-content: space-between;
   font-size: 24px; color: {color["muted"]}; border-top: 2px solid {color["border"]}; padding-top: 18px; }}
 .scene {{ position: absolute; left: 160px; top: 120px; width: 1600px; height: 780px; display: flex;

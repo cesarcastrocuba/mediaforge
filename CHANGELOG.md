@@ -22,6 +22,8 @@ use semantic versioning.
 
 ### Fixed
 
+- `mediaforge compose`: an `output.width` other than 1920 kept the 1920-pixel layout, so scenes
+  overflowed the picture; the scenes are now zoomed to the output size.
 - `mediaforge compose`: an on-screen item appears when its own cue is spoken, even before the
   cue of the item to its left (it waited for it, leaving a slide empty for 12 s); only items
   without a spoken cue keep reading order. The root carries `data-no-timeline`, which HyperFrames'
@@ -54,6 +56,8 @@ use semantic versioning.
 
 ### Added
 
+- `tools/render/smoke.py`: a whole video without voice or GPU (synthetic narration, HyperFrames
+  render, `validate`); CI runs it on Linux, and the unit tests on Windows and macOS too.
 - `mediaforge validate BOOK...` (MF-DEC-007): files and their SHA-256 in `manifest.json` (which
   `render` now writes, with the script's commit), the video up to date with its inputs, word error
   rate, duration against `target_seconds` (`quality.duration_tolerance`), loudness and true peak,

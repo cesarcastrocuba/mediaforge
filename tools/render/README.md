@@ -6,6 +6,7 @@ Inter fonts and the narration), then HyperFrames renders it to MP4 with headless
 
 | File | Role |
 | --- | --- |
+| `smoke.py` | A whole video from a synthetic narration, then `validate`: what CI runs to test the render without voice or GPU |
 | `package.json`, `package-lock.json` | HyperFrames pinned to an exact version (Apache 2.0) and its dependencies |
 
 Scenes move with plain CSS animations, which HyperFrames seeks frame by frame; no JavaScript
