@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -187,3 +188,86 @@ def test_cli_narrate_reads_the_project_settings(project: Path, capsys: pytest.Ca
     report = json.loads(capsys.readouterr().out)
     assert code == 1 and report["problems"][0]["code"] == "bad-input"
     assert "voice.reference is not set" in report["problems"][0]["message"]
+
+
+def test_run_passes_the_exit_code_and_environment(tmp_path: Path) -> None:
+    code = "import os, sys; sys.exit(0 if os.environ['MF_TEST'] == '1' else 3)"
+    assert pipeline.run([sys.executable, "-c", code], tmp_path, {"MF_TEST": "1"}) == 0
+    assert pipeline.run([sys.executable, "-c", "raise SystemExit(4)"]) == 4
+
+
+def test_folders_come_from_settings_or_the_system(tmp_path: Path) -> None:
+    assert pipeline.tools_folder({"MEDIAFORGE_TOOLS": str(tmp_path)}) == tmp_path
+    assert (pipeline.tools_folder({}) / "narrate" / "narrate.py").is_file()
+    assert pipeline.cache_folder(Settings(output=Output(cache="c")), {}) == Path("c")
+    expected = Path("x") / "mediaforge"
+    if os.name == "nt":
+        expected = Path("x") / "mediaforge" / "cache"
+        assert pipeline.cache_folder(Settings(), {"LOCALAPPDATA": "x"}) == expected
+    else:
+        assert pipeline.cache_folder(Settings(), {"XDG_CACHE_HOME": "x"}) == expected
+
+
+def test_a_name_matching_several_books_is_refused(project: Path) -> None:
+    other = project / "books" / "example-two"
+    other.mkdir()
+    (other / "book.yaml").write_text(BOOK, encoding="utf-8")
+    with pytest.raises(ValueError, match="several books"):
+        pipeline.find_book("example", _settings(project), project)
+
+
+def test_narrate_reports_a_missing_recording_and_a_failed_environment(project: Path) -> None:
+    missing = pipeline.narrate(["example"], _settings(project, reference="nope.wav"), root=project, runner=Fake())
+    assert "does not exist" in missing.problems[0].message
+    broken = pipeline.narrate(["example"], _settings(project), root=project, runner=Fake(fail="uv venv"))
+    assert [p.code for p in broken.problems] == ["environment"]
+    install = pipeline.narrate(["example"], _settings(project), root=project, runner=Fake(fail="pip install"))
+    assert "could not install" in install.problems[0].message
+
+
+def test_narrate_warns_when_the_check_writes_no_report(project: Path) -> None:
+    fake = Fake(fail="check.py")
+    result = pipeline.narrate(["example"], _settings(project), root=project, runner=fake, mp3=False)
+    assert [p.code for p in result.problems] == ["check-failed"]
+
+
+def test_missing_tools_and_inputs_are_reported(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = _settings(project)
+    podcast = pipeline.podcast(["example", "other"], settings, root=project, runner=Fake())
+    assert [p.code for p in podcast.problems] == ["missing-input", "bad-input"]
+    out = project / "mediaforge-out" / "example-handbook"
+    out.mkdir(parents=True)
+    (out / "narration.wav").write_bytes(b"RIFF")
+    failed = pipeline.podcast(["example"], settings, root=project, runner=Fake(fail="podcast.py"))
+    assert [p.code for p in failed.problems] == ["podcast-failed"]
+    assert [p.code for p in pipeline.render(["other"], settings, root=project).problems] == ["bad-input"]
+    npm = pipeline.render(["example"], settings, root=project, runner=Fake(fail=" ci "))
+    assert [p.code for p in npm.problems] == ["install-failed"]
+    compose = pipeline.render(["example"], settings, root=project, runner=Fake())
+    assert [p.code for p in compose.problems] == ["missing-input"]  # no timings.json yet
+    monkeypatch.setattr(pipeline.shutil, "which", lambda name, path=None: None)
+    for result in (
+        pipeline.narrate(["example"], settings, root=project, runner=Fake()),
+        pipeline.podcast(["example"], settings, root=project, runner=Fake()),
+        pipeline.render(["example"], settings, root=project, runner=Fake()),
+    ):
+        assert [p.code for p in result.problems] == ["missing-tool"]
+
+
+def test_stale_lock_folders_are_removed_too(tmp_path: Path) -> None:
+    staging = tmp_path / ".chrome-staging-1"
+    (staging / "inner").mkdir(parents=True)
+    os.utime(staging, (0, 0))
+    assert pipeline.clear_stale_locks(tmp_path, now=1000.0) == [staging.name]
+    assert not staging.exists()
+    assert pipeline.clear_stale_locks(tmp_path / "none") == []
+
+
+@pytest.mark.parametrize("command", ["podcast", "render"])
+def test_cli_runs_podcast_and_render(
+    project: Path, command: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline.shutil, "which", lambda name, path=None: None)  # stops before any tool runs
+    (project / "mediaforge.toml").write_text('[sources]\nbooks = "books"\n', encoding="utf-8")
+    code = cli.main([command, "example", "--root", str(project), "--json"])
+    assert code == 1 and json.loads(capsys.readouterr().out)["command"] == command
