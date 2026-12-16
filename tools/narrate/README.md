@@ -31,8 +31,10 @@ Output, per book, in `out\<book>\`: `narration.wav` (24 kHz mono, PerTh watermar
 
 Sentences are generated in takes of up to 220 characters (one to a few sentences): long passages
 make the model repeat itself or stop early, while one sentence per take loses the intonation that
-links sentences. Each take keeps 0.08 s before and 0.22 s after its sound, so breath and the decay
-of the last word are not cut; it is brought to a common speech level (at most 4 dB of gain) and
+links sentences. Each take keeps 0.08 s before and up to 0.12 s after its speech, so breath and the decay
+of the last word are not cut, while a short, quiet, noise-like sound after the last word (or
+before the first) is left out: the model often adds a breath or mouth click there, which was heard at the
+joins; it is brought to a common speech level (at most 4 dB of gain) and
 faded in and out. Takes are joined with 0.42 s of silence after a full stop and 0.50 s after a
 question, varied by up to 0.06 s from the seed; scenes with 0.85 s. A take shorter than 0.035 s or longer than 0.16 s per character was cut or ran on, so it is
 generated again with another seed (three attempts in all). Inside a take, caption times
