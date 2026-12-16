@@ -86,6 +86,21 @@ def test_takes_group_sentences_and_share_their_time():
     assert timed == [("abcd", 1.0, 2.0), ("abcdefghijkl", 2.0, 5.0)]
 
 
+def test_plausible_takes_reject_cut_and_runaway_audio():
+    spec = importlib.util.spec_from_file_location("narrate", TOOL / "narrate.py")
+    assert spec and spec.loader
+    narrate = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(TOOL))
+    try:
+        spec.loader.exec_module(narrate)
+    finally:
+        sys.path.remove(str(TOOL))
+    text = "x" * 100
+    assert narrate.plausible(text, 7.0)
+    assert not narrate.plausible(text, 0.12)
+    assert not narrate.plausible(text, 30.0)
+
+
 def test_the_gpu_scripts_parse():
     for name in ("narrate.py", "check.py"):
         ast.parse((TOOL / name).read_text(encoding="utf-8"))

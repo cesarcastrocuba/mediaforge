@@ -40,6 +40,15 @@ HEAD, TAIL = 0.08, 0.22  # seconds kept before the first and after the last soun
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0
+# A take far shorter or longer than its text was cut or ran on (the model's early stop or repetition):
+# it is generated again with another seed, up to ATTEMPTS times in all.
+SECONDS_PER_CHAR = (0.035, 0.16)
+ATTEMPTS = 3
+
+
+def plausible(text: str, seconds: float) -> bool:
+    low, high = SECONDS_PER_CHAR
+    return low * len(text) <= seconds <= high * len(text)
 
 
 def trim(samples: Any, rate: int) -> Any:
@@ -95,10 +104,15 @@ def narrate_scene(model: Any, scene: scriptmd.Scene, seed: int) -> tuple[Any, li
     at = 0.0
     takes = scriptmd.takes(scene.sentences(), TAKE_CHARS)
     for index, take in enumerate(takes):
-        torch.manual_seed(seed * 1000 + scene.number * 100 + index)
-        wav = model.generate(" ".join(take), language_id="en")
-        audio = shape(trim(np.asarray(wav.cpu().numpy(), dtype="float32").squeeze(), model.sr), model.sr)
-        length = audio.shape[-1] / model.sr
+        text = " ".join(take)
+        for attempt in range(ATTEMPTS):
+            torch.manual_seed(seed * 1000 + scene.number * 100 + index + attempt * 10_000_000)
+            wav = model.generate(text, language_id="en")
+            audio = shape(trim(np.asarray(wav.cpu().numpy(), dtype="float32").squeeze(), model.sr), model.sr)
+            length = audio.shape[-1] / model.sr
+            if plausible(text, length):
+                break
+            print(f"  take {index + 1}: {length:.2f} s for {len(text)} characters, generating it again")
         for text, start, end in scriptmd.share(take, at, at + length):
             sentences.append({"text": text, "start": round(start, 3), "end": round(end, 3)})
         parts.append(audio)

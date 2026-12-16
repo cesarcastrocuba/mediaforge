@@ -32,7 +32,8 @@ make the model repeat itself or stop early, while one sentence per take loses th
 links sentences. Each take keeps 0.08 s before and 0.22 s after its sound, so breath and the decay
 of the last word are not cut; it is brought to a common speech level (at most 4 dB of gain) and
 faded in and out. Takes are joined with 0.42 s of silence after a full stop and 0.50 s after a
-question, varied by up to 0.06 s from the seed; scenes with 0.85 s. Inside a take, caption times
+question, varied by up to 0.06 s from the seed; scenes with 0.85 s. A take shorter than 0.035 s or longer than 0.16 s per character was cut or ran on, so it is
+generated again with another seed (three attempts in all). Inside a take, caption times
 are shared among its sentences in proportion to their length. A retake regenerates only the
 scenes named and rebuilds the joined files from the scene files already there. The seed makes a
 take repeatable on the same machine and versions.
