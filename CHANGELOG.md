@@ -5,12 +5,17 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Removed
+
+- `tools/narrate/run.ps1` and `tools/render/run.ps1` (Windows only, with the Owner's paths): use
+  `mediaforge narrate` and `mediaforge render`.
+
 ### Fixed
 
 - `mediaforge compose`: an on-screen item appears when its own cue is spoken, even before the
   cue of the item to its left (it waited for it, leaving a slide empty for 12 s); only items
   without a spoken cue keep reading order. The root carries `data-no-timeline`, which HyperFrames'
-  lint asks of a CSS-animated composition (`missing_timeline_registry`). `tools/render/run.ps1` clears HyperFrames browser
+  lint asks of a CSS-animated composition (`missing_timeline_registry`). `mediaforge render` clears HyperFrames browser
   install locks left by a killed render, which made every later render hang silently.
 - `mediaforge compose`: the narration starts after 1.2 s of title instead of on the first frame,
   and the project carries `captions.vtt` moved to the video's clock; `tools/render` uses those
@@ -39,6 +44,13 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge narrate`, `podcast` and `render`: the narration, MP3 and video of one or more books
+  on Windows, Linux or macOS, with the settings of `mediaforge.toml` (voice profile, book folder,
+  output folder, sizes, loudness, quality) instead of paths written in scripts. `narrate` refuses
+  to run without `voice.reference` and `voice.consent`, keeps its environments in the user's cache
+  folder and narrates again, with the next seed, the scenes Whisper finds above `quality.max_wer`.
+  `tools/narrate/narrate.py` takes `--language`; `podcast.py` takes the loudness, bit rate and
+  AI-voice comment.
 - Settings (`MF-DEC-013`): `mediaforge.toml`, `MEDIAFORGE_<SECTION>_<KEY>` variables and the user's
   `config.toml`, with the pilot's values as defaults; `mediaforge init` writes a commented file and
   `mediaforge config` shows each setting and its source. `compose` takes picture size, frame rate,

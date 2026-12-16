@@ -14,7 +14,7 @@ from pathlib import Path
 
 from coreforge.result import EXIT_ERROR, Result, Severity, exit_code, render_text
 
-from . import __version__
+from . import __version__, pipeline
 from .compose import compose_command
 from .config import PROJECT_FILE, ConfigError, as_dict, load, template
 from .doctor import doctor
@@ -32,6 +32,12 @@ def _emit(result: Result, args: argparse.Namespace) -> int:
 def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="print one coreforge.result/v1 document")
     parser.add_argument("--verbose", action="store_true", help="also print info lines")
+
+
+def _books(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("books", nargs="+", help="book repositories: paths, or names under sources.books")
+    parser.add_argument("--kind", default="trailer", help="the video under video/ (default: trailer)")
+    parser.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,6 +60,22 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--kind", default="trailer", help="the video under video/ (default: trailer)")
     sub.add_argument("--narration", required=True, help="the narration folder (timings.json, narration.wav)")
     sub.add_argument("--out", required=True, help="the project folder to write (index.html, fonts, audio)")
+    _common(sub)
+
+    sub = commands.add_parser("narrate", help="narrate book scripts with the voice profile, check and retake them")
+    _books(sub)
+    sub.add_argument("--scenes", default="", help="comma-separated scene numbers to narrate again (default: all)")
+    sub.add_argument("--seed", type=int, help="the first take's seed (default: voice.seed)")
+    sub.add_argument("--allow-draft", action="store_true", help="narrate a script that is not approved yet")
+    sub.add_argument("--no-mp3", action="store_true", help="skip the podcast MP3")
+    _common(sub)
+
+    sub = commands.add_parser("podcast", help="export the narration of books as podcast MP3s")
+    _books(sub)
+    _common(sub)
+
+    sub = commands.add_parser("render", help="render narrated books to MP4 with poster and captions")
+    _books(sub)
     _common(sub)
 
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
@@ -108,6 +130,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "compose":
             settings, _ = load(Path("."))
             result = compose_command(Path(args.book), args.kind, Path(args.narration), Path(args.out), settings.output)
+        elif args.command in ("narrate", "podcast", "render"):
+            root = Path(args.root)
+            overrides = {"voice": {"seed": args.seed}} if getattr(args, "seed", None) is not None else None
+            settings, _ = load(root, overrides=overrides)
+            if args.command == "narrate":
+                result = pipeline.narrate(
+                    args.books, settings, root=root, kind=args.kind, scenes=args.scenes,
+                    allow_draft=args.allow_draft, mp3=not args.no_mp3,
+                )  # fmt: skip
+            elif args.command == "podcast":
+                result = pipeline.podcast(args.books, settings, root=root, kind=args.kind)
+            else:
+                result = pipeline.render(args.books, settings, root=root, kind=args.kind)
         elif args.command == "init":
             result = init_command(Path(args.root), force=args.force)
         elif args.command == "config":

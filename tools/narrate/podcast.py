@@ -24,12 +24,15 @@ LUFS, TRUE_PEAK, LRA = -16.0, -1.5, 11.0
 BITRATE = "96k"  # mono speech; 96 kbit/s is transparent for a voice at 24 kHz
 RATE = 44100  # MP3 players and podcast apps expect 44.1 kHz
 COMPRESSOR = "acompressor=threshold=-28dB:ratio=3:attack=5:release=120:makeup=1"
+COMMENT = "The voice was generated with artificial intelligence from the author's own."
 MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
 
 
-def loudnorm(measured: dict[str, str] | None = None) -> str:
+def loudnorm(
+    measured: dict[str, str] | None = None, lufs: float = LUFS, true_peak: float = TRUE_PEAK, lra: float = LRA
+) -> str:
     """The filter chain: compressor and ``loudnorm``, the measuring pass without ``measured``, the linear second pass with it."""
-    base = f"{COMPRESSOR},loudnorm=I={LUFS}:TP={TRUE_PEAK}:LRA={LRA}"
+    base = f"{COMPRESSOR},loudnorm=I={lufs}:TP={true_peak}:LRA={lra}"
     if measured is None:
         return base + ":print_format=json"
     keys = ("measured_I", "measured_TP", "measured_LRA", "measured_thresh", "offset")
@@ -47,9 +50,20 @@ def parse_measurement(stderr: str) -> dict[str, str]:
     raise ValueError("FFmpeg printed no loudnorm measurement")
 
 
-def encode_command(ffmpeg: str, wav: Path, mp3: Path, measured: dict[str, str], tags: dict[str, str]) -> list[str]:
-    command = [ffmpeg, "-hide_banner", "-y", "-i", str(wav), "-af", loudnorm(measured)]
-    command += ["-ar", str(RATE), "-ac", "1", "-c:a", "libmp3lame", "-b:a", BITRATE, "-id3v2_version", "3"]
+def encode_command(
+    ffmpeg: str,
+    wav: Path,
+    mp3: Path,
+    measured: dict[str, str],
+    tags: dict[str, str],
+    *,
+    lufs: float = LUFS,
+    true_peak: float = TRUE_PEAK,
+    lra: float = LRA,
+    bitrate: str = BITRATE,
+) -> list[str]:
+    command = [ffmpeg, "-hide_banner", "-y", "-i", str(wav), "-af", loudnorm(measured, lufs, true_peak, lra)]
+    command += ["-ar", str(RATE), "-ac", "1", "-c:a", "libmp3lame", "-b:a", bitrate, "-id3v2_version", "3"]
     for key, value in tags.items():
         command += ["-metadata", f"{key}={value}"]
     return [*command, str(mp3)]
@@ -60,6 +74,11 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True, help="the book's output folder (out/<book>)")
     parser.add_argument("--title", default="", help="episode title (default: the folder name)")
     parser.add_argument("--artist", default="", help="episode artist (default: none)")
+    parser.add_argument("--comment", default=COMMENT, help="the AI-voice note in the ID3 comment")
+    parser.add_argument("--lufs", type=float, default=LUFS, help="integrated loudness target")
+    parser.add_argument("--true-peak", type=float, default=TRUE_PEAK, help="true peak ceiling, dBTP")
+    parser.add_argument("--lra", type=float, default=LRA, help="loudness range target, LU")
+    parser.add_argument("--kbps", type=int, default=int(BITRATE.rstrip("k")), help="MP3 bit rate")
     args = parser.parse_args()
 
     ffmpeg = shutil.which("ffmpeg")
@@ -69,17 +88,19 @@ def main() -> int:
     if not wav.exists():
         raise SystemExit(f"{wav} not found: run narrate.py first")
 
-    measure = [ffmpeg, "-hide_banner", "-i", str(wav), "-af", loudnorm(), "-f", "null", "-"]
+    levels = {"lufs": args.lufs, "true_peak": args.true_peak, "lra": args.lra}
+    measure = [ffmpeg, "-hide_banner", "-i", str(wav), "-af", loudnorm(None, **levels), "-f", "null", "-"]
     measured = parse_measurement(subprocess.run(measure, capture_output=True, text=True, check=True).stderr)
     tags = {
         "title": args.title or args.out.name,
-        "comment": "The voice was generated with artificial intelligence from the author's own.",
+        "comment": args.comment,
     }
     if args.artist:
         tags["artist"] = args.artist
-    subprocess.run(encode_command(ffmpeg, wav, mp3, measured, tags), capture_output=True, text=True, check=True)
+    encode = encode_command(ffmpeg, wav, mp3, measured, tags, bitrate=f"{args.kbps}k", **levels)
+    subprocess.run(encode, capture_output=True, text=True, check=True)
     print(
-        f"{mp3}: {mp3.stat().st_size / 1e6:.1f} MB; {measured['input_i']} LUFS after compression, normalized to {LUFS} LUFS"
+        f"{mp3}: {mp3.stat().st_size / 1e6:.1f} MB; {measured['input_i']} LUFS after compression, normalized to {args.lufs} LUFS"
     )
     return 0
 

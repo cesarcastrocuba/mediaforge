@@ -166,7 +166,9 @@ def _write(path: Path, samples: Any, rate: int) -> None:
     sf.write(str(path), samples, rate, subtype="PCM_16")
 
 
-def narrate_scene(model: Any, scene: scriptmd.Scene, seed: int) -> tuple[Any, list[dict[str, Any]]]:
+def narrate_scene(
+    model: Any, scene: scriptmd.Scene, seed: int, language: str = "en"
+) -> tuple[Any, list[dict[str, Any]]]:
     """Generate the scene in takes of whole sentences; sentence times inside a take are estimated."""
     import random
 
@@ -182,7 +184,7 @@ def narrate_scene(model: Any, scene: scriptmd.Scene, seed: int) -> tuple[Any, li
         text = " ".join(take)
         for attempt in range(ATTEMPTS):
             torch.manual_seed(seed * 1000 + scene.number * 100 + index + attempt * 10_000_000)
-            wav = model.generate(text, language_id="en")
+            wav = model.generate(text, language_id=language)
             audio = shape(trim(np.asarray(wav.cpu().numpy(), dtype="float32").squeeze(), model.sr), model.sr)
             length = audio.shape[-1] / model.sr
             if plausible(text, length):
@@ -242,6 +244,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path("out"))
     parser.add_argument("--scenes", default="", help="comma-separated scene numbers to regenerate (default: all)")
     parser.add_argument("--seed", type=int, default=1, help="change it for another take of the same text")
+    parser.add_argument("--language", default="en", help="the language of the script, as Chatterbox names it")
     parser.add_argument("--allow-draft", action="store_true", help="narrate a script that is not approved yet")
     args = parser.parse_args()
 
@@ -273,7 +276,7 @@ def main() -> int:
             continue
         name = f"scene-{scene.number:02d}"
         print(f"{book} {name}: {scene.title}")
-        audio, sentences = narrate_scene(model, scene, args.seed)
+        audio, sentences = narrate_scene(model, scene, args.seed, args.language)
         _write(out / f"{name}.wav", audio, model.sr)
         scene_times[name] = sentences
         generated += audio.shape[-1] / model.sr

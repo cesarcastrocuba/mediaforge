@@ -23,6 +23,8 @@ uv run mediaforge config          # the settings in force and where each one com
 uv run mediaforge doctor          # can this machine build?
 uv run mediaforge status          # pinned and installed forge releases, newer releases, videos
 uv run mediaforge release 0.1.0   # is this commit ready to tag v0.1.0?
+uv run mediaforge narrate solutions   # narrate a book with your voice profile, check it, MP3
+uv run mediaforge render solutions    # video.mp4, poster.jpg and captions.vtt
 ```
 
 Every command prints text or, with `--json`, one `coreforge.result/v1` document, and exits `0`
