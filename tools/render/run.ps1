@@ -26,6 +26,17 @@ foreach ($tool in "uv", "node", "npm", "ffmpeg") {
 # The exact HyperFrames version of package-lock.json.
 Invoke-Step "Install HyperFrames" { npm ci --no-audit --no-fund }
 
+# A render killed half way leaves HyperFrames' browser install locks behind, and every later render
+# then waits on them forever without a message. Clear stale ones when no render is running.
+$cache = Join-Path $env:USERPROFILE ".cache\hyperframes"
+if ((Test-Path $cache) -and -not (Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
+        Where-Object { $_.CommandLine -match "hyperframes" })) {
+    Get-ChildItem $cache -Force -Filter ".chrome*" |
+        Where-Object { ($_.Name -like ".chrome.install*.lock" -or $_.Name -like ".chrome-staging-*") -and
+            $_.LastWriteTime -lt (Get-Date).AddMinutes(-10) } |
+        ForEach-Object { Write-Host "   removing stale $($_.Name)"; Remove-Item $_.FullName -Recurse -Force }
+}
+
 foreach ($book in ($Books -split ",")) {
     $repo = Join-Path $Root "handbook-$($book.Trim())-architecture"
     $name = (Select-String -Path (Join-Path $repo "video\$Kind\script.md") -Pattern '^book:\s*(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value.Trim()

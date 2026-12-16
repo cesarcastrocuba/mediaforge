@@ -7,6 +7,11 @@ use semantic versioning.
 
 ### Fixed
 
+- `mediaforge compose`: an on-screen item appears when its own cue is spoken, even before the
+  cue of the item to its left (it waited for it, leaving a slide empty for 12 s); only items
+  without a spoken cue keep reading order. The root carries `data-no-timeline`, which HyperFrames'
+  lint asks of a CSS-animated composition (`missing_timeline_registry`). `tools/render/run.ps1` clears HyperFrames browser
+  install locks left by a killed render, which made every later render hang silently.
 - `mediaforge compose`: the narration starts after 1.2 s of title instead of on the first frame,
   and the project carries `captions.vtt` moved to the video's clock; `tools/render` uses those
   captions and deletes the intermediate `render.mp4`.

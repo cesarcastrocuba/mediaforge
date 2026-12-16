@@ -94,6 +94,20 @@ def test_items_appear_when_their_cue_is_spoken_and_in_order():
     assert items[3].at >= items[2].at
 
 
+def test_an_item_appears_on_its_own_cue_even_before_the_item_to_its_left():
+    items = parse_items("Enterprise @provides | Solutions @Start")
+    scene = {
+        "start": 3.0,
+        "end": 9.0,
+        "sentences": [
+            {"text": "Start with solutions.", "start": 3.0, "end": 5.0},
+            {"text": "This book provides the context.", "start": 5.4, "end": 9.0},
+        ],
+    }
+    time_items(items, scene, "")
+    assert items[1].at < 4.0 < 5.4 < items[0].at
+
+
 def test_compose_writes_a_page_with_scenes_audio_and_fonts(tmp_path: Path):
     book, narration = _inputs(tmp_path)
     out = tmp_path / "project"
@@ -114,7 +128,10 @@ def test_compose_starts_the_narration_after_a_short_intro(tmp_path: Path):
     assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(out)]) == 0
     page = (out / "index.html").read_text(encoding="utf-8")
     assert f'src="narration.wav" data-start="{INTRO}"' in page
-    assert f'data-composition-id="main" data-start="0" data-duration="{round(INTRO + 9.0 + OUTRO, 3)}"' in page
+    assert (
+        f'data-composition-id="main" data-no-timeline data-start="0" data-duration="{round(INTRO + 9.0 + OUTRO, 3)}"'
+        in page
+    )
     captions = (out / "captions.vtt").read_text(encoding="utf-8")
     assert "00:00:01.200 --> " in captions  # the first sentence starts after the intro
 
