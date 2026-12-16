@@ -43,6 +43,7 @@ foreach ($book in ($Books -split ",")) {
     Invoke-Step "Poster $book" {
         ffmpeg -hide_banner -loglevel error -y -ss 4 -i "out\$name\video.mp4" -frames:v 1 -q:v 2 "out\$name\poster.jpg"
     }
-    Copy-Item (Join-Path $voice "captions.vtt") "out\$name\captions.vtt"
+    Copy-Item "$project\captions.vtt" "out\$name\captions.vtt"
+    Remove-Item "out\$name\render.mp4"  # intermediate before loudness; video.mp4 is the result
     Write-Host "   out\$name\video.mp4, poster.jpg, captions.vtt"
 }
