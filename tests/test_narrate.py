@@ -107,6 +107,10 @@ def test_speech_span_leaves_out_stray_noises_but_keeps_pauses_and_short_words():
     assert narrate.speech_span(levels) == (35, 155)
     # A short loud word at the end is speech, not a stray noise.
     assert narrate.speech_span(speech * 50 + silence * 10 + speech * 8 + silence * 5) == (0, 68)
+    # A quiet, short final syllable that is voiced, not noise, is kept.
+    syllable = levels[:155] + silence * 4 + breath * 20 + silence * 10
+    assert narrate.speech_span(syllable, lambda start, end: False) == (20, 179)
+    assert narrate.speech_span(syllable, lambda start, end: True) == (35, 155)
     # A take that is only a quiet sound keeps it.
     assert narrate.speech_span(silence * 5 + breath * 5 + silence * 5) == (5, 10)
 

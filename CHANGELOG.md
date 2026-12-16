@@ -9,8 +9,9 @@ use semantic versioning.
 
 - `tools/narrate`: no small noise at sentence joins. The model often adds a short breath or mouth
   click (2 to 4 kHz) after the last word; trimming now finds the speech in 10 ms frames and leaves
-  out a sound at either end of a take that lasts 0.15 s or less and is 15 dB or more below the
-  loudest frame, and keeps at most 0.12 s after the last word (was 0.22 s).
+  out a sound at either end of a take that lasts 0.25 s or less, is 15 dB or more below the
+  loudest frame and sounds like noise (spectral flatness above 0.08 or centroid above 1.5 kHz,
+  so a quiet final syllable stays), and keeps at most 0.12 s after the last word (was 0.22 s).
 - `tools/narrate`: joins between sentences sound natural. Sentences are generated in takes of up to
   220 characters instead of one by one, so intonation carries across them; trimming keeps breath
   and the decay of the last word (relative floor, 0.08 s before and 0.22 s after); each take is

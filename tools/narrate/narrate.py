@@ -27,6 +27,7 @@ import json
 import platform
 import time
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import scriptmd
@@ -38,20 +39,24 @@ SCENE_PAUSE = 0.85  # silence between scenes
 FLOOR_DB = -48.0  # below the take's peak by this much counts as silence when trimming
 HEAD, TAIL = 0.08, 0.12  # seconds kept before the first and after the last sound of the speech
 FRAME = 0.01  # seconds per level frame when finding the speech
-GAP = 0.04  # silence that separates two sounds
-# A sound at either end of a take that is this short and this far below the loudest frame is a
-# stray noise of the model (a breath or mouth click after the last word), not speech.
-STRAY_SECONDS, STRAY_BELOW_DB = 0.15, 15.0
+GAP = 0.03  # silence that separates two sounds
+# A sound at either end of a take that is this short, this far below the loudest frame and sounds
+# like noise rather than voice is a stray noise of the model (a breath or mouth click after the last
+# word). Measured on the Owner's takes: such noises centre at 2.5 to 3.3 kHz with a spectral
+# flatness of 0.16 to 0.25, while a quiet final syllable ("-ten" of "forgotten") centres near
+# 660 Hz with a flatness of 0.024.
+STRAY_SECONDS, STRAY_BELOW_DB = 0.25, 15.0
+NOISE_FLATNESS, NOISE_CENTROID_HZ = 0.08, 1500.0
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0
 
 
-def speech_span(levels: list[float]) -> tuple[int, int]:
+def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda start, end: True) -> tuple[int, int]:
     """First and past-the-end frame of the speech in a take, given each frame's level in dB.
 
     Frames above the floor form sounds, split by gaps of at least ``GAP``; short, quiet sounds at
-    either end are stray noises and are left out.
+    either end that ``noisy(start, end)`` finds noise-like are stray noises and are left out.
     """
     peak = max(levels)
     gap = max(1, round(GAP / FRAME))
@@ -69,7 +74,8 @@ def speech_span(levels: list[float]) -> tuple[int, int]:
 
     def stray(sound: list[int]) -> bool:
         start, end = sound
-        return (end - start) * FRAME <= STRAY_SECONDS and max(levels[start:end]) < peak - STRAY_BELOW_DB
+        short = (end - start) * FRAME <= STRAY_SECONDS
+        return short and max(levels[start:end]) < peak - STRAY_BELOW_DB and noisy(start, end)
 
     while len(sounds) > 1 and stray(sounds[-1]):
         sounds.pop()
@@ -88,7 +94,17 @@ def trim(samples: Any, rate: int) -> Any:
         return samples[:0]
     frames = samples[: count * size].reshape(count, size)
     levels = (10 * np.log10(np.mean(frames.astype("float64") ** 2, axis=1) + 1e-12)).tolist()
-    first, last = speech_span(levels)
+
+    def noisy(start: int, end: int) -> bool:
+        """Breath and clicks: energy high in the spectrum or spread flat, unlike a voiced syllable."""
+        chunk = samples[start * size : end * size].astype("float64") * np.hanning((end - start) * size)
+        power = np.abs(np.fft.rfft(chunk)) ** 2 + 1e-20
+        freqs = np.fft.rfftfreq(chunk.size, 1 / rate)
+        flatness = float(np.exp(np.mean(np.log(power))) / np.mean(power))
+        centroid = float(np.sum(freqs * power) / np.sum(power))
+        return flatness > NOISE_FLATNESS or centroid > NOISE_CENTROID_HZ
+
+    first, last = speech_span(levels, noisy)
     # Never reach back into a stray noise before the speech or on into one after it.
     head = max(first * size - int(HEAD * rate), 0)
     tail = min(last * size + int(TAIL * rate), samples.size)
