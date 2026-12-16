@@ -112,15 +112,15 @@ def cue_time(text: str, sentences: list[dict[str, Any]], word: str) -> float | N
 def time_items(items: list[Item], scene: dict[str, Any], text: str) -> None:
     """Give each item the time its cue is spoken; items without a spoken cue are spread evenly."""
     start, end = float(scene["start"]), float(scene["end"])
+    previous = start
     for index, item in enumerate(items):
         words = item.cue or (item.label.split() or [""])[0]
         at = cue_time(text, scene["sentences"], words)
         if at is None:
-            at = start + (end - start) * 0.8 * index / max(len(items), 1)
-        item.at = at
-    # Never earlier than the previous item, so items appear in reading order.
-    for previous, item in zip(items, items[1:], strict=False):
-        item.at = max(item.at, previous.at)
+            # No spoken cue: spread evenly, never before the item to its left.
+            at = max(start + (end - start) * 0.8 * index / max(len(items), 1), previous)
+        # A spoken cue wins on its own, even when it comes before the cue of an item to its left.
+        item.at = previous = at
 
 
 def _tokens() -> dict[str, str]:
@@ -291,7 +291,7 @@ def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> d
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width={WIDTH}, height={HEIGHT}">
 <title>{html.escape(book.title)}: {html.escape(script.meta.get("kind", "video"))}</title>
 <style>{stylesheet(_tokens())}</style></head>
-<body><div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="{WIDTH}" data-height="{HEIGHT}">
+<body><div id="root" data-composition-id="main" data-no-timeline data-start="0" data-duration="{total}" data-width="{WIDTH}" data-height="{HEIGHT}">
 {chr(10).join(sections)}
 {footer}
 <audio id="narration" class="clip" src="narration.wav" data-start="{INTRO}" data-duration="{spoken["seconds"]}" data-track-index="2"></audio>
