@@ -9,23 +9,28 @@ recordings repository. Nothing it generates is committed (`MF-DEC-005`).
 | `narrate.py` | Generates takes of whole sentences, trims, levels and fades them, joins scenes; writes audio, timings, captions, metrics |
 | `check.py` | Transcribes each scene with faster-whisper (`small.en`) and lists scenes above 5 % word error rate |
 | `podcast.py` | Exports `narration.mp3` for podcasts with FFmpeg: a gentle speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP, mono 96 kbit/s, ID3 title (standard library) |
-| `run.ps1` | Does it all on Windows for one or more books |
 
 The script reader is `mediaforge.script` from this checkout (standard library). The environments
 use the blind test's exact pins (`../voice-blindtest/requirements-*.txt`).
 
-## Run (Windows, NVIDIA GPU)
+## Run
 
-With the book repositories cloned next to each other under `C:\GitHub` and their scripts marked
-`status: approved`, from this folder:
+`mediaforge narrate` runs these scripts on Windows, Linux or macOS, with the settings of
+`mediaforge.toml` (MF-DEC-013): `voice.reference` (your WAV, read in place) and `voice.consent`
+are required, `sources.books` says where the book repositories are and `output.folder` where the
+files go. It creates the two environments with uv in the user's cache folder (or `output.cache`),
+narrates each book, checks it with `check.py`, narrates again with the next seed only the scenes
+above `quality.max_wer` (up to `quality.attempts` takes in all) and exports the MP3 when FFmpeg is
+installed. An NVIDIA GPU makes it fast (MF-DEC-004); without one it runs, slowly, on the CPU.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File run.ps1                                       # the three trailers
-powershell -ExecutionPolicy Bypass -File run.ps1 -Books software -Scenes 3 -Seed 2     # retake one scene
+```sh
+mediaforge narrate solutions software enterprise           # names under sources.books, or paths
+mediaforge narrate software --scenes 3 --seed 2            # narrate one scene again
+mediaforge podcast software                                # the MP3 again, without narrating
 ```
 
-Output, per book, in `out\<book>\`: `narration.wav` (24 kHz mono, PerTh watermarked), `narration.mp3`
-(when FFmpeg is on PATH: `winget install --id=Gyan.FFmpeg -e`),
+Output, per book, in `<output.folder>/<book>/`: `narration.wav` (24 kHz mono, PerTh watermarked), `narration.mp3`
+(when FFmpeg is installed),
 `scene-NN.wav`, `timings.json` (start and end of every scene and sentence), `captions.vtt`,
 `metrics.json` and `qa.json` (word error rate per scene).
 
