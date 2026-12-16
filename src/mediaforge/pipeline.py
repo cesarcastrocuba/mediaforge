@@ -304,6 +304,48 @@ def podcast(
     return result
 
 
+MANIFEST_FILES = ("video.mp4", "poster.jpg", "captions.vtt", "narration.mp3")
+
+
+def script_commit(item: Video) -> str:
+    """The last commit of the script, or empty when the book is not a git checkout."""
+    git = shutil.which("git")
+    if not git:
+        return ""
+    command = [
+        git,
+        "-C",
+        str(item.repo),
+        "log",
+        "-1",
+        "--format=%H",
+        "--",
+        item.script.relative_to(item.repo).as_posix(),
+    ]
+    try:
+        found = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
+    return found.stdout.strip() if found.returncode == 0 else ""
+
+
+def write_manifest(item: Video) -> dict[str, object]:
+    """``manifest.json``: the SHA-256 of each file of the video and the script it came from (MF-DEC-007)."""
+    files = {
+        name: hashlib.sha256((item.out / name).read_bytes()).hexdigest()
+        for name in MANIFEST_FILES
+        if (item.out / name).is_file()
+    }
+    manifest: dict[str, object] = {
+        "video": item.folder,
+        "script": item.script.relative_to(item.repo).as_posix(),
+        "script_commit": script_commit(item),
+        "files": files,
+    }
+    (item.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
 def clear_stale_locks(cache: Path, now: float | None = None, age: float = STALE_LOCK_SECONDS) -> list[str]:
     """Remove the browser install locks a killed HyperFrames render leaves behind: later renders
     wait on them forever without a message. Only those older than ``age`` seconds go."""
@@ -364,7 +406,7 @@ def render(
             continue
         (item.out / "video.key").unlink(missing_ok=True)
         project = item.out / "project"
-        composed = compose_command(item.repo, video_dir, item.out, project, out)
+        composed = compose_command(item.repo, video_dir, item.out, project, settings)
         if composed.problems:
             result.extend(composed.problems)
             continue
@@ -383,6 +425,7 @@ def render(
             continue
         shutil.copyfile(project / "captions.vtt", item.out / "captions.vtt")
         draft.unlink(missing_ok=True)  # the step before loudness; video.mp4 is the result
+        write_manifest(item)
         (item.out / "video.key").write_text(key + "\n", encoding="utf-8")
         result.artifacts += files
     return result

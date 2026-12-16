@@ -20,6 +20,7 @@ from .config import PROJECT_FILE, ConfigError, as_dict, load, template
 from .doctor import doctor
 from .release import release
 from .status import status
+from .validate import validate
 
 PRODUCT = "mediaforge"
 
@@ -91,6 +92,10 @@ def build_parser() -> argparse.ArgumentParser:
     _force(sub)
     _common(sub)
 
+    sub = commands.add_parser("validate", help="is each rendered video fit to publish? (files, sums, WER, loudness)")
+    _books(sub)
+    _common(sub)
+
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
     sub.add_argument("--root", default=".", help="project folder (default: the current directory)")
     sub.add_argument("--force", action="store_true", help=f"overwrite an existing {PROJECT_FILE}")
@@ -143,8 +148,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = doctor(settings=load(root)[0], root=root, tools=pipeline.tools_folder())
         elif args.command == "compose":
             settings, _ = load(Path("."))
-            result = compose_command(Path(args.book), args.video, Path(args.narration), Path(args.out), settings.output)
-        elif args.command in ("narrate", "podcast", "render", "build"):
+            result = compose_command(Path(args.book), args.video, Path(args.narration), Path(args.out), settings)
+        elif args.command in ("narrate", "podcast", "render", "build", "validate"):
             root = Path(args.root)
             overrides = {"voice": {"seed": args.seed}} if getattr(args, "seed", None) is not None else None
             settings, _ = load(root, overrides=overrides)
@@ -162,6 +167,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     narration=not args.no_narrate,
                     force=args.force,
                 )
+            elif args.command == "validate":
+                result = validate(args.books, settings, root=root, video_dir=args.video)
             elif args.command == "podcast":
                 result = pipeline.podcast(args.books, settings, root=root, video_dir=args.video)
             else:
