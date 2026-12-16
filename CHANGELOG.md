@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- CoreForge `v0.20.0` and DesignForge `v0.9.3` everywhere they are pinned: the documentation site
+  gets the shared hero, breadcrumbs, search, "On this page", the 404 page and the shared motion.
+- The README says what MediaForge does now instead of describing the Phase 0 skeleton.
+
 ## [0.1.0] - 2026-12-16
 
 ### Changed
