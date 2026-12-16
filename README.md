@@ -18,6 +18,8 @@ See [`STATUS.md`](STATUS.md).
 
 ```bash
 uv sync --extra dev
+uv run mediaforge init            # write a commented mediaforge.toml (MF-DEC-013)
+uv run mediaforge config          # the settings in force and where each one comes from
 uv run mediaforge doctor          # can this machine build?
 uv run mediaforge status          # pinned and installed forge releases, newer releases, videos
 uv run mediaforge release 0.1.0   # is this commit ready to tag v0.1.0?
@@ -26,6 +28,11 @@ uv run mediaforge release 0.1.0   # is this commit ready to tag v0.1.0?
 Every command prints text or, with `--json`, one `coreforge.result/v1` document, and exits `0`
 (ok), `1` (a check found an error) or `2` (the command could not run). See
 [`docs/cli.md`](docs/cli.md).
+
+Nothing personal is written in the code: paths, the voice profile, picture and sound, quality limits,
+theme and publishing come from options, `MEDIAFORGE_<SECTION>_<KEY>` variables, the project's
+`mediaforge.toml` and the user's `config.toml`, highest first. The pilot's values are the defaults.
+A voice profile needs `voice.consent`; the watermark and the AI-voice note cannot be turned off.
 
 ## Working here
 

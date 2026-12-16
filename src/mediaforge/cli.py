@@ -12,10 +12,11 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from coreforge.result import EXIT_ERROR, Result, exit_code, render_text
+from coreforge.result import EXIT_ERROR, Result, Severity, exit_code, render_text
 
 from . import __version__
 from .compose import compose_command
+from .config import PROJECT_FILE, ConfigError, as_dict, load, template
 from .doctor import doctor
 from .release import release
 from .status import status
@@ -55,6 +56,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--out", required=True, help="the project folder to write (index.html, fonts, audio)")
     _common(sub)
 
+    sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
+    sub.add_argument("--root", default=".", help="project folder (default: the current directory)")
+    sub.add_argument("--force", action="store_true", help=f"overwrite an existing {PROJECT_FILE}")
+    _common(sub)
+
+    sub = commands.add_parser("config", help="the settings in force and where each one comes from")
+    sub.add_argument("--root", default=".", help="project folder (default: the current directory)")
+    _common(sub)
+
     sub = commands.add_parser("release", help="is this commit ready to tag vX.Y.Z, and what are its notes?")
     sub.add_argument("version", help="the version to release, such as 0.1.0")
     sub.add_argument("--root", default=".", help="repository root (default: the current directory)")
@@ -63,13 +73,45 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def init_command(root: Path, *, force: bool = False) -> Result:
+    result = Result(command="init", product=PRODUCT)
+    path = root / PROJECT_FILE
+    if path.exists() and not force:
+        result.add("exists", f"{path} exists; use --force to overwrite it", file=str(path))
+        return result
+    path.write_text(template(), encoding="utf-8")
+    result.artifacts.append(str(path))
+    return result
+
+
+def config_command(root: Path) -> Result:
+    result = Result(command="config", product=PRODUCT)
+    settings, sources = load(root)
+    for section, table in as_dict(settings).items():
+        for key, value in table.items():
+            name = f"{section}.{key}"
+            result.add("setting", f"{name} = {value!r} ({sources.get(name, 'default')})", Severity.INFO)
+    result.data["settings"] = as_dict(settings)
+    result.data["sources"] = sources
+    if not settings.voice.reference:
+        result.add("no-voice", "voice.reference is not set: narrate needs your reference recording", Severity.WARNING)
+    elif not settings.voice.consent.strip():
+        result.add("no-consent", "voice.consent is empty: MediaForge does not narrate without it", Severity.WARNING)
+    return result
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "doctor":
             result = doctor()
         elif args.command == "compose":
-            result = compose_command(Path(args.book), args.kind, Path(args.narration), Path(args.out))
+            settings, _ = load(Path("."))
+            result = compose_command(Path(args.book), args.kind, Path(args.narration), Path(args.out), settings.output)
+        elif args.command == "init":
+            result = init_command(Path(args.root), force=args.force)
+        elif args.command == "config":
+            result = config_command(Path(args.root))
         elif args.command == "status":
             result = status(Path(args.root), offline=args.offline)
         else:
@@ -77,6 +119,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.notes and result.ok:
                 Path(args.notes).write_text(result.data["notes"], encoding="utf-8")
                 result.artifacts.append(args.notes)
+    except ConfigError as exc:
+        print(f"{PRODUCT} {args.command}: {exc}", file=sys.stderr)
+        return EXIT_ERROR
     except OSError as exc:
         print(f"{PRODUCT} {args.command}: {exc}", file=sys.stderr)
         return EXIT_ERROR

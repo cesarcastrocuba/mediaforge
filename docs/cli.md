@@ -10,6 +10,9 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 | --- | --- | --- |
 | `mediaforge doctor` | Can this machine build? Which tool versions are installed? | `coreforge.doctor` with MediaForge's requirement list |
 | `mediaforge status [--offline]` | Which CoreForge, DesignForge and DiagramForge releases this repository pins and which are installed; whether a newer release is out; the videos (none yet) | `coreforge.pins` |
+| `mediaforge init [--root DIR] [--force]` | Writes a commented `mediaforge.toml` with every setting at its default | `mediaforge.config` |
+| `mediaforge config [--root DIR]` | The settings in force and where each one comes from (default, user file, project file, environment, command line) | `mediaforge.config` |
+| `mediaforge compose BOOK --narration DIR --out DIR [--kind KIND]` | Writes the HyperFrames project of a book video, sized and timed by `[output]` | `mediaforge.compose` |
 | `mediaforge release X.Y.Z [--notes FILE]` | Is this commit ready to tag `vX.Y.Z`, and what are its notes? | `coreforge.release.release_check` |
 
 ## Problem codes
@@ -21,6 +24,10 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 | `pin-without-tag` | `status` | warning: a pin has no `# vX.Y.Z` comment |
 | `pin-outdated` | `status` | info: a newer release of a pinned forge is out |
 | `remote-unreachable` | `status` | warning: a remote could not be asked for its tags |
+| `exists` | `init` | error: `mediaforge.toml` exists and `--force` was not given |
+| `setting` | `config` | info: one setting, its value and its source |
+| `no-voice`, `no-consent` | `config` | warning: `voice.reference` or `voice.consent` is not set |
+| `missing-input`, `script-not-approved`, `bad-script` | `compose` | error |
 | `version-invalid`, `version-mismatch`, `version-file-missing`, `changelog-missing`, `changelog-section-missing`, `tag-exists` | `release` | error, from CoreForge |
 
 ## Doctor requirements
