@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -152,7 +153,7 @@ def test_the_probe_reads_ffmpeg_output() -> None:
     assert probe.media(Path("v.mp4")) == {"format": {}}
     with pytest.raises(ValueError, match="no loudness summary"):
         validate.Probe(run=lambda command: "").loudness(Path("v.mp4"))
-    assert "Python" in validate.capture(["python3", "--version"]) or validate.capture(["python3", "--version"])
+    assert validate.capture([sys.executable, "-c", "print('out')"]).strip() == "out"
 
 
 def test_cli_validate(built: tuple[Path, Path], capsys: pytest.CaptureFixture[str]) -> None:
