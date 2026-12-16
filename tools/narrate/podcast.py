@@ -100,7 +100,8 @@ def main() -> int:
     encode = encode_command(ffmpeg, wav, mp3, measured, tags, bitrate=f"{args.kbps}k", **levels)
     subprocess.run(encode, capture_output=True, text=True, check=True)
     print(
-        f"{mp3}: {mp3.stat().st_size / 1e6:.1f} MB; {measured['input_i']} LUFS after compression, normalized to {args.lufs} LUFS"
+        f"{mp3}: {mp3.stat().st_size / 1e6:.1f} MB; measured {measured['input_i']} LUFS after the compressor"
+        f" (before loudnorm), normalized to {args.lufs} LUFS"
     )
     return 0
 

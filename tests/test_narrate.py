@@ -253,3 +253,14 @@ def test_check_puts_sentences_and_captions_on_the_heard_words(tmp_path: Path) ->
     assert "00:00:03.200 --> 00:00:03.900\nBye." in (tmp_path / "captions.vtt").read_text()
     check.retime(timings["scenes"][0], [])  # nothing heard: the times stay
     assert scene["sentences"][0]["start"] == 1.1
+
+
+def test_captions_share_words_evenly_instead_of_leaving_one_word_alone():
+    text = "It is written to be consulted during real design work and reviews, not read once and forgotten."
+    chunks = scriptmd.caption_chunks(text)
+    assert all(len(line) <= scriptmd.CAPTION_LINE for chunk in chunks for line in chunk.split("\n"))
+    assert min(len(line.split()) for chunk in chunks for line in chunk.split("\n")) >= 3
+    assert " ".join(" ".join(chunks).split()) == text
+    assert scriptmd.caption_chunks("Short.") == ["Short."]
+    assert scriptmd.caption_chunks("") == []
+    assert scriptmd.caption_chunks("x" * 50) == ["x" * 50]  # a word longer than a line stays whole

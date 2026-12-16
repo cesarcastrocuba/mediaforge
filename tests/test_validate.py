@@ -97,7 +97,7 @@ def test_a_good_video_passes(built: tuple[Path, Path]) -> None:
     root, out = built
     result = validate.validate(["example"], _settings(root), root=root, probe=FakeProbe())
     assert _codes(result) == []
-    assert [p.code for p in result.problems] == ["no-commit"]  # the test book is not a git checkout
+    assert [p.code for p in result.problems] == ["no-commit", "checked"]  # the test book is not a git checkout
     assert result.artifacts == [str(out / "video.mp4")]
 
 

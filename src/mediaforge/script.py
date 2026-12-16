@@ -120,15 +120,54 @@ def share(sentences: list[str], start: float, end: float) -> list[tuple[str, flo
     return timed
 
 
+def _partition(words: list[str], parts: int) -> list[list[str]]:
+    """``words`` in ``parts`` consecutive groups whose longest joined text is as short as possible."""
+    n = len(words)
+    width = [[0] * (n + 1) for _ in range(n + 1)]
+    for i in range(n):
+        total = -1
+        for j in range(i, n):
+            total += len(words[j]) + 1
+            width[i][j + 1] = total
+    inf = float("inf")
+    best = [[inf] * (n + 1) for _ in range(parts + 1)]
+    cut = [[0] * (n + 1) for _ in range(parts + 1)]
+    best[0][0] = 0
+    for k in range(1, parts + 1):
+        for j in range(1, n + 1):
+            for i in range(k - 1, j):
+                cost = max(best[k - 1][i], width[i][j])
+                if cost < best[k][j]:
+                    best[k][j], cut[k][j] = cost, i
+    groups, j = [], n
+    for k in range(parts, 0, -1):
+        i = cut[k][j]
+        groups.append(words[i:j])
+        j = i
+    return groups[::-1]
+
+
 def caption_chunks(sentence: str, width: int = CAPTION_LINE) -> list[str]:
-    """Split a sentence into cues of at most two lines of ``width`` characters, at word boundaries."""
-    lines: list[str] = []
-    for word in sentence.split():
-        if lines and len(lines[-1]) + 1 + len(word) <= width:
-            lines[-1] += " " + word
+    """Split a sentence into cues of one or two lines of at most ``width`` characters, at word
+    boundaries, as even as possible: no one-word last line or cue when the words can be shared."""
+    words = sentence.split()
+    if not words:
+        return []
+    for cues in range(1, len(words) + 1):
+        groups = _partition(words, cues)
+        chunks = []
+        for group in groups:
+            text = " ".join(group)
+            if len(text) <= width:
+                chunks.append(text)
+                continue
+            lines = [" ".join(line) for line in _partition(group, 2)] if len(group) > 1 else [text]
+            if any(len(line) > width for line in lines) and len(group) > 1:
+                break
+            chunks.append("\n".join(lines))
         else:
-            lines.append(word)
-    return ["\n".join(lines[i : i + 2]) for i in range(0, len(lines), 2)]
+            return chunks
+    return words
 
 
 def timestamp(seconds: float) -> str:
