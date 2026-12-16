@@ -7,6 +7,8 @@ use semantic versioning.
 
 ### Fixed
 
+- `tools/voice-blindtest`: pins `av==16.0.1` in the whisper environment; faster-whisper 1.2.1 passes
+  `metadata_errors` to `av.open`, which PyAV 19 rejects.
 - `tools/voice-blindtest`: pins `setuptools==80.9.0` in the Chatterbox environment, because the PerTh
   watermark (`resemble-perth` 1.0.1) imports `pkg_resources`, which setuptools 81 removed; `run.ps1`
   now checks for uv first and refreshes existing environments when a pin changes.
