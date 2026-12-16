@@ -4,11 +4,14 @@ Runs inside the Chatterbox virtual environment, on the Owner's GPU (MF-DEC-004):
 
     python narrate.py --script <book>/video/trailer/script.md --ref <recordings>/en-02.wav --out out
 
-Each sentence is generated on its own (long passages make the model repeat or cut), trimmed of
-silence and joined with short pauses. Writes, under ``out/<book>/``:
+Sentences are generated in takes of one to a few sentences (short enough that the model does not
+repeat or cut, long enough to keep its intonation across sentences). Each take keeps its breath
+and the decay of its last word, is levelled and faded at the edges, and takes are joined with
+pauses that follow the punctuation and vary slightly. Writes, under ``out/<book>/``:
 
 - ``scene-NN.wav`` per scene and ``narration.wav`` (all scenes, 24 kHz mono, PerTh watermarked);
-- ``timings.json``: start and end of every scene and sentence in ``narration.wav``;
+- ``timings.json``: start and end of every scene and sentence in ``narration.wav`` (inside a
+  take, sentence times are shared in proportion to length);
 - ``captions.vtt``: WebVTT cues from the script text and those timings;
 - ``metrics.json``: GPU, seconds of GPU time per minute of audio, peak VRAM.
 
@@ -28,20 +31,43 @@ from typing import Any
 
 import scriptmd
 
-SENTENCE_PAUSE = 0.30  # seconds of silence between sentences of a scene
-SCENE_PAUSE = 0.80  # and between scenes
-EDGE = 0.05  # seconds kept before and after speech when trimming
-THRESHOLD = 0.01  # amplitude counted as speech when trimming
+TAKE_CHARS = 220  # sentences are grouped into takes of up to this many characters
+PAUSE = {".": 0.42, "?": 0.50, "!": 0.45}  # seconds of silence after a take, by its last mark
+JITTER = 0.06  # +/- seconds added to each pause, from the seed, so joins do not tick like a metronome
+SCENE_PAUSE = 0.85  # silence between scenes
+FLOOR_DB = -48.0  # below the take's peak by this much counts as silence when trimming
+HEAD, TAIL = 0.08, 0.22  # seconds kept before the first and after the last sound above the floor
+FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
+TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
+MAX_GAIN_DB = 4.0
 
 
 def trim(samples: Any, rate: int) -> Any:
+    """Cut leading and trailing silence, keeping breath and the decay of the last word."""
     import numpy as np
 
-    loud = np.flatnonzero(np.abs(samples) > THRESHOLD)
-    if loud.size == 0:
+    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
+    if peak == 0.0:
         return samples[:0]
-    margin = int(EDGE * rate)
-    return samples[max(loud[0] - margin, 0) : loud[-1] + margin + 1]
+    loud = np.flatnonzero(np.abs(samples) > peak * 10 ** (FLOOR_DB / 20))
+    return samples[max(loud[0] - int(HEAD * rate), 0) : loud[-1] + int(TAIL * rate) + 1]
+
+
+def shape(samples: Any, rate: int) -> Any:
+    """Level the take and fade its edges, so joins carry no click or jump in loudness."""
+    import numpy as np
+
+    samples = samples.astype("float32", copy=True)
+    voiced = samples[np.abs(samples) > np.max(np.abs(samples)) * 0.05]
+    if voiced.size:
+        rms_db = 20 * np.log10(float(np.sqrt(np.mean(voiced**2))) + 1e-9)
+        gain_db = float(np.clip(TARGET_RMS_DB - rms_db, -MAX_GAIN_DB, MAX_GAIN_DB))
+        samples *= 10 ** (gain_db / 20)
+    for seconds, edge in ((FADE_IN, slice(None, None)), (FADE_OUT, slice(None, None, -1))):
+        n = min(int(seconds * rate), samples.size // 2)
+        ramp = (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n))).astype("float32")
+        samples[edge][:n] *= ramp
+    return np.clip(samples, -0.99, 0.99)
 
 
 def _silence(seconds: float, rate: int) -> Any:
@@ -57,23 +83,30 @@ def _write(path: Path, samples: Any, rate: int) -> None:
 
 
 def narrate_scene(model: Any, scene: scriptmd.Scene, seed: int) -> tuple[Any, list[dict[str, Any]]]:
+    """Generate the scene in takes of whole sentences; sentence times inside a take are estimated."""
+    import random
+
     import numpy as np
     import torch
 
+    rng = random.Random(seed * 1000 + scene.number)
     parts: list[Any] = []
     sentences: list[dict[str, Any]] = []
     at = 0.0
-    for index, sentence in enumerate(scene.sentences()):
+    takes = scriptmd.takes(scene.sentences(), TAKE_CHARS)
+    for index, take in enumerate(takes):
         torch.manual_seed(seed * 1000 + scene.number * 100 + index)
-        wav = model.generate(sentence, language_id="en")
-        audio = trim(np.asarray(wav.cpu().numpy(), dtype="float32").squeeze(), model.sr)
-        if index:
-            parts.append(_silence(SENTENCE_PAUSE, model.sr))
-            at += SENTENCE_PAUSE
+        wav = model.generate(" ".join(take), language_id="en")
+        audio = shape(trim(np.asarray(wav.cpu().numpy(), dtype="float32").squeeze(), model.sr), model.sr)
         length = audio.shape[-1] / model.sr
-        sentences.append({"text": sentence, "start": round(at, 3), "end": round(at + length, 3)})
+        for text, start, end in scriptmd.share(take, at, at + length):
+            sentences.append({"text": text, "start": round(start, 3), "end": round(end, 3)})
         parts.append(audio)
         at += length
+        if index + 1 < len(takes):
+            pause = PAUSE.get(take[-1][-1], PAUSE["."]) + rng.uniform(-JITTER, JITTER)
+            parts.append(_silence(pause, model.sr))
+            at += pause
     return np.concatenate(parts), sentences
 
 

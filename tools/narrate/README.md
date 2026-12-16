@@ -7,7 +7,7 @@ recordings repository. Nothing it generates is committed (`MF-DEC-005`).
 | File | Role |
 | --- | --- |
 | `scriptmd.py` | Reads `video/<kind>/script.md` (front matter, scenes, spoken text) and writes WebVTT (standard library) |
-| `narrate.py` | Generates each sentence, trims silence, joins scenes; writes audio, timings, captions, metrics |
+| `narrate.py` | Generates takes of whole sentences, trims, levels and fades them, joins scenes; writes audio, timings, captions, metrics |
 | `check.py` | Transcribes each scene with faster-whisper (`small.en`) and lists scenes above 5 % word error rate |
 | `run.ps1` | Does it all on Windows for one or more books |
 
@@ -27,7 +27,12 @@ Output, per book, in `out\<book>\`: `narration.wav` (24 kHz mono, PerTh watermar
 `scene-NN.wav`, `timings.json` (start and end of every scene and sentence), `captions.vtt`,
 `metrics.json` and `qa.json` (word error rate per scene).
 
-Each sentence is generated on its own, because long passages make the model repeat itself or
-stop early; sentences are joined with 0.3 s of silence and scenes with 0.8 s. A retake regenerates
-only the scenes named and rebuilds the joined files from the scene files already there. The seed
-makes a take repeatable on the same machine and versions.
+Sentences are generated in takes of up to 220 characters (one to a few sentences): long passages
+make the model repeat itself or stop early, while one sentence per take loses the intonation that
+links sentences. Each take keeps 0.08 s before and 0.22 s after its sound, so breath and the decay
+of the last word are not cut; it is brought to a common speech level (at most 4 dB of gain) and
+faded in and out. Takes are joined with 0.42 s of silence after a full stop and 0.50 s after a
+question, varied by up to 0.06 s from the seed; scenes with 0.85 s. Inside a take, caption times
+are shared among its sentences in proportion to their length. A retake regenerates only the
+scenes named and rebuilds the joined files from the scene files already there. The seed makes a
+take repeatable on the same machine and versions.
