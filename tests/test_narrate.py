@@ -9,19 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from mediaforge import script as scriptmd
+
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "narrate"
-
-
-def _load():
-    spec = importlib.util.spec_from_file_location("scriptmd", TOOL / "scriptmd.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["scriptmd"] = module  # dataclasses look their module up
-    spec.loader.exec_module(module)
-    return module
-
-
-scriptmd = _load()
 
 SCRIPT = """---
 book: example-handbook

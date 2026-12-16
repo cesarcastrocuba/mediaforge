@@ -1,4 +1,6 @@
-"""Read a video script (``video/<kind>/script.md`` in a book) and time its captions. Standard library only.
+"""Read a video script (``video/<kind>/script.md`` in a book) and time its captions.
+
+Standard library only and Python 3.12 syntax: ``tools/narrate`` imports it from the checkout.
 
 A script has YAML-style front matter (``key: value`` lines), then one ``## N. Title`` section per
 scene: ``- key: value`` bullets (layout, visual, source) and the spoken text as plain paragraphs.
