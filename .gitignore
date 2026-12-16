@@ -8,3 +8,6 @@ _site/
 _theme/
 build/
 dist/
+# MediaForge output and a personal project file in this repository (MF-DEC-005, MF-DEC-013)
+mediaforge-out/
+mediaforge.toml

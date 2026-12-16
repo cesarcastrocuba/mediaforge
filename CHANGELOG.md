@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
 ### Changed
 
 - The pilot's trailer is the book's overview (MF-DEC-012): scripts live in `video/overview/` and
