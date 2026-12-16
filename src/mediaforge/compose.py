@@ -255,8 +255,21 @@ def shift(timings: dict[str, Any], offset: float) -> dict[str, Any]:
             {**sentence, "start": sentence["start"] + offset, "end": sentence["end"] + offset}
             for sentence in scene["sentences"]
         ]
-        scenes.append({**scene, "start": scene["start"] + offset, "end": scene["end"] + offset, "sentences": sentences})
+        moved = {**scene, "start": scene["start"] + offset, "end": scene["end"] + offset, "sentences": sentences}
+        if "words" in scene:
+            moved["words"] = [{**w, "start": w["start"] + offset, "end": w["end"] + offset} for w in scene["words"]]
+        scenes.append(moved)
     return {**timings, "scenes": scenes}
+
+
+def captions(timings: dict[str, Any]) -> str:
+    """Cued on the heard words when the check timed them (MF-DEC-007), else on sentence times."""
+    scenes = timings["scenes"]
+    if all("words" in scene for scene in scenes):
+        texts = [s["text"] for scene in scenes for s in scene["sentences"]]
+        words = [(w["text"], float(w["start"]), float(w["end"])) for scene in scenes for w in scene["words"]]
+        return scriptmd.webvtt_words(texts, words)
+    return scriptmd.webvtt([(s["start"], s["end"], s["text"]) for scene in scenes for s in scene["sentences"]])
 
 
 def compose(
@@ -288,8 +301,7 @@ def compose(
         (out / "fonts" / name).write_bytes(asset_dir("fonts/inter").joinpath(name).read_bytes())
     shutil.copyfile(narration / "narration.wav", out / "narration.wav")
     # Captions on the film's clock, so they stay in sync with the delayed narration.
-    sentences = [(s["start"], s["end"], s["text"]) for scene in timings["scenes"] for s in scene["sentences"]]
-    (out / "captions.vtt").write_text(scriptmd.webvtt(sentences), encoding="utf-8")
+    (out / "captions.vtt").write_text(captions(timings), encoding="utf-8")
     footer = (
         f'<div class="footer clip" data-start="0" data-duration="{total}" data-track-index="1">'
         f"<span>{html.escape(book.title)}</span><span>{html.escape(book.site)}</span></div>"

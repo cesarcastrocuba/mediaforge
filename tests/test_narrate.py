@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -200,3 +201,55 @@ def test_nested_front_matter_reads_as_dotted_keys() -> None:
         "subject.source": "ch01.qmd",
         "status": "approved",
     }
+
+
+def test_script_words_take_the_heard_times_and_fill_the_gaps() -> None:
+    expected = "We record 180 decisions, then review them.".split()
+    heard = [("we", 0.0, 0.2), ("record", 0.25, 0.6), ("one", 0.7, 0.8), ("hundred", 0.8, 1.0), ("eighty", 1.0, 1.3)]
+    heard += [("decisions,", 1.35, 1.9), ("then", 2.4, 2.6), ("reviews", 2.65, 3.0), ("them.", 3.05, 3.3)]
+    words = scriptmd.align_words(expected, heard)
+    assert [w for w, _, _ in words] == expected
+    assert words[0] == ("We", 0.0, 0.2) and words[3] == ("decisions,", 1.35, 1.9)
+    assert words[2][1] == 0.6 and words[2][2] == 1.35  # "180" spans the unmatched words
+    assert words[5][1] == 2.6 and words[5][2] == 3.05  # "review" heard as "reviews"
+    sentences = ["We record 180 decisions, then review them."]
+    assert scriptmd.sentence_times(sentences, words) == [(sentences[0], 0.0, 3.3)]
+    assert scriptmd.align_words(["Hello."], []) == [("Hello.", 0.0, 0.0)]
+
+
+def test_word_captions_start_on_their_first_word() -> None:
+    sentence = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+    words = [(w, i * 0.5, i * 0.5 + 0.4) for i, w in enumerate(sentence.split())]
+    vtt = scriptmd.webvtt_words([sentence], words)
+    cues = [block.splitlines() for block in vtt.split("\n\n")[1:] if block.strip()]
+    first = len(scriptmd.caption_chunks(sentence)[0].split())
+    assert len(cues) == 2
+    second_start = scriptmd.timestamp(first * 0.5)
+    assert cues[0][0] == f"00:00:00.000 --> {second_start}"  # ends where the next cue starts
+    assert cues[1][0] == f"{second_start} --> 00:00:08.300"  # the last word ends at 7.9 s and lingers 0.4 s
+
+
+def test_check_puts_sentences_and_captions_on_the_heard_words(tmp_path: Path) -> None:
+    check = _check()
+    timings = {
+        "seconds": 4.0,
+        "scenes": [
+            {
+                "scene": 1,
+                "start": 1.0,
+                "end": 4.0,
+                "sentences": [
+                    {"text": "Hello there.", "start": 1.0, "end": 2.0},
+                    {"text": "Bye.", "start": 2.5, "end": 4.0},
+                ],
+            }
+        ],
+    }
+    check.retime(timings["scenes"][0], [("hello", 1.1, 1.4), ("there", 1.5, 1.8), ("bye", 3.2, 3.5)])
+    scene = timings["scenes"][0]
+    assert [(s["start"], s["end"]) for s in scene["sentences"]] == [(1.1, 1.8), (3.2, 3.5)]
+    check.write_word_timings(tmp_path, timings)
+    assert json.loads((tmp_path / "timings.json").read_text())["scenes"][0]["words"][2]["text"] == "Bye."
+    assert "00:00:03.200 --> 00:00:03.900\nBye." in (tmp_path / "captions.vtt").read_text()
+    check.retime(timings["scenes"][0], [])  # nothing heard: the times stay
+    assert scene["sentences"][0]["start"] == 1.1

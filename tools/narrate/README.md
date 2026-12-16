@@ -7,7 +7,7 @@ recordings repository. Nothing it generates is committed (`MF-DEC-005`).
 | File | Role |
 | --- | --- |
 | `narrate.py` | Generates takes of whole sentences, trims, levels and fades them, joins scenes; writes audio, timings, captions, metrics |
-| `check.py` | Transcribes each scene with faster-whisper (`small.en`) and lists scenes above 5 % word error rate |
+| `check.py` | Transcribes each scene with faster-whisper (`small.en`) with word times, lists scenes above `quality.max_wer`, and times the script's words and captions on what it heard |
 | `podcast.py` | Exports `narration.mp3` for podcasts with FFmpeg: a gentle speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP, mono 96 kbit/s, ID3 title (standard library) |
 
 The script reader is `mediaforge.script` from this checkout (standard library). The environments
@@ -35,7 +35,7 @@ mediaforge podcast software                                # the MP3 again, with
 Output, per video, in `<output.folder>/<book>/<video>/` (`<video>` is the script's folder under
 `video/`, such as `overview`): `narration.wav` (24 kHz mono, PerTh watermarked), `narration.mp3`
 (when FFmpeg is installed),
-`scene-NN.wav`, `timings.json` (start and end of every scene and sentence), `captions.vtt`,
+`scene-NN.wav`, `timings.json` (start and end of every scene, sentence and word), `captions.vtt`,
 `metrics.json` and `qa.json` (word error rate per scene).
 
 Sentences are generated in takes of up to 220 characters (one to a few sentences): long passages
@@ -46,7 +46,11 @@ before the first) is left out: the model often adds a breath or mouth click ther
 joins; it is brought to a common speech level (at most 4 dB of gain) and
 faded in and out. Takes are joined with 0.42 s of silence after a full stop and 0.50 s after a
 question, varied by up to 0.06 s from the seed; scenes with 0.85 s. A take shorter than 0.035 s or longer than 0.16 s per character was cut or ran on, so it is
-generated again with another seed (three attempts in all). Inside a take, caption times
-are shared among its sentences in proportion to their length. A retake regenerates only the
+generated again with another seed (three attempts in all). `narrate.py` first shares a take's
+time among its sentences in proportion to their length; `check.py` then replaces those estimates
+with Whisper's word times (MF-DEC-007): the script's words keep their exact text and take the times
+of the words Whisper heard (matched in order; a word heard differently, such as "180" heard as "one
+hundred eighty", takes the time between its neighbours), sentences start on their first word, and
+each caption cue starts on its first word and ends 0.4 s after its last, or when the next starts. A retake regenerates only the
 scenes named and rebuilds the joined files from the scene files already there. The seed makes a
 take repeatable on the same machine and versions.

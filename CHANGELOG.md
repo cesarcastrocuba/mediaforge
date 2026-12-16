@@ -54,6 +54,10 @@ use semantic versioning.
 
 ### Added
 
+- Word-timed captions (MF-DEC-007): `check.py` transcribes with word times, gives every script
+  word the time Whisper heard it (`words` in `timings.json`), moves sentence times onto them and
+  cues `captions.vtt` on words; `compose` uses those words for the video's captions, and the scene
+  items revealed on sentence cues follow the heard times too.
 - `mediaforge.media`: the `media.lock.json` index of a repository's published videos (entries by
   `<language>/<video>`, subject, release URLs, SHA-256 sums, script commit), with its checks;
   `docs/media-lock.md` describes it for HandbookForge and DocForge.
