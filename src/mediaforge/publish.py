@@ -1,0 +1,192 @@
+"""``mediaforge publish``: a validated video to its book's GitHub release (MF-DEC-008), its entry in
+the book's ``media.lock.json`` (MF-DEC-012), the podcast feed (MF-DEC-011) and a YouTube
+description to paste.
+
+The upload uses the GitHub CLI (``gh``) signed in as the person publishing: it is public and cannot
+be taken back once people download it, so it only runs with ``--yes``; without it, ``publish``
+says what it would do. The book repository's files (``media.lock.json``, the feed) are written in
+the working tree for a person to commit.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from email.utils import format_datetime
+from pathlib import Path
+from typing import Any
+from xml.sax.saxutils import escape
+
+from coreforge.result import Result, Severity
+
+from . import media, pipeline
+from .compose import Book, read_book
+from .config import Settings
+from .validate import Probe, validate
+
+PRODUCT = "mediaforge"
+ASSETS = {"mp4": "video.mp4", "poster": "poster.jpg", "vtt": "captions.vtt", "mp3": "narration.mp3"}
+SUFFIX = {"mp4": ".mp4", "poster": ".jpg", "vtt": ".vtt", "mp3": ".mp3"}
+ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
+
+Gh = Callable[[Sequence[str]], tuple[int, str]]  # gh arguments -> exit code, standard output
+
+
+def gh(args: Sequence[str]) -> tuple[int, str]:
+    found = shutil.which("gh")
+    if not found:
+        return 127, "gh not found: install the GitHub CLI and run gh auth login"
+    done = subprocess.run([found, *args], capture_output=True, text=True, check=False)
+    return done.returncode, done.stdout if done.returncode == 0 else done.stderr
+
+
+def asset_name(item: pipeline.Video, key: str) -> str:
+    """``en-overview.mp4``: unique per video within the release."""
+    language = item.meta.get("language", "en")
+    return f"{language}-{item.folder.replace('/', '-')}{SUFFIX[key]}"
+
+
+def release_tag(repository: str, wanted: str, run: Gh) -> str:
+    if wanted != "latest":
+        return wanted
+    code, out = run(["release", "view", "--repo", repository, "--json", "tagName"])
+    if code:
+        raise RuntimeError(f"no release in {repository}: {out.strip()}")
+    return str(json.loads(out)["tagName"])
+
+
+def youtube_description(item: pipeline.Video, book: Book, settings: Settings, links: dict[str, str]) -> str:
+    lines = [item.title, "", book.summary, "", f"Read the book: {book.site}"]
+    if links.get("mp3"):
+        lines.append(f"Listen (MP3): {links['mp3']}")
+    lines += ["", settings.publish.disclosure, ""]
+    return "\n".join(lines)
+
+
+def feed(lock: dict[str, Any], book: Book, settings: Settings, language: str, now: datetime | None = None) -> str:
+    """RSS 2.0 with the iTunes tags podcast apps ask for: one episode per video with an MP3."""
+    pub = settings.publish
+    now = now or datetime.now(UTC)
+    items = []
+    for video in lock.get("videos", []):
+        mp3 = video.get("files", {}).get("mp3")
+        if video.get("language") != language or not mp3:
+            continue
+        seconds = int(round(float(video.get("seconds", 0))))
+        items.append(
+            "<item>"
+            f"<title>{escape(video['title'])}</title>"
+            f'<guid isPermaLink="false">{escape(book.repository or book.site)}#{escape(video["id"])}</guid>'
+            f"<description>{escape(pub.disclosure)}</description>"
+            f'<enclosure url="{escape(mp3)}" length="{int(video.get("bytes", {}).get("mp3", 0))}" type="audio/mpeg"/>'
+            f"<pubDate>{format_datetime(datetime.fromisoformat(video.get('published', now.isoformat())))}</pubDate>"
+            f"<itunes:duration>{seconds}</itunes:duration>"
+            "<itunes:explicit>false</itunes:explicit>"
+            "</item>"
+        )
+    channel = [
+        f"<title>{escape(book.title)}</title>",
+        f"<link>{escape(book.site)}</link>",
+        f"<description>{escape(book.summary)} {escape(pub.disclosure)}</description>",
+        f"<language>{escape(language)}</language>",
+        f"<lastBuildDate>{format_datetime(now)}</lastBuildDate>",
+        f'<itunes:category text="{escape(pub.podcast_category)}"/>',
+        "<itunes:explicit>false</itunes:explicit>",
+    ]
+    if pub.author:
+        channel.append(f"<itunes:author>{escape(pub.author)}</itunes:author>")
+    if pub.owner_email:
+        channel.append(f"<itunes:owner><itunes:email>{escape(pub.owner_email)}</itunes:email></itunes:owner>")
+    if pub.podcast_image:
+        channel.append(f'<itunes:image href="{escape(pub.podcast_image)}"/>')
+    body = "".join(channel) + "".join(items)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:itunes="{ITUNES}"><channel>{body}</channel></rss>\n'
+
+
+def publish(
+    books: Sequence[str],
+    settings: Settings,
+    *,
+    root: Path = Path("."),
+    video_dir: str = "overview",
+    yes: bool = False,
+    run: Gh = gh,
+    probe: Probe | None = None,
+    now: datetime | None = None,
+) -> Result:
+    result = Result(command="publish", product=PRODUCT)
+    checked = validate(books, settings, root=root, video_dir=video_dir, probe=probe)
+    result.extend(checked.problems)
+    if not checked.ok:
+        result.add("not-valid", "validate found errors: nothing was published")
+        return result
+    pub = settings.publish
+    for book_name in books:
+        item = pipeline.video(pipeline.find_book(book_name, settings, root), video_dir, settings, root)
+        book = read_book(item.repo / "book.yaml")
+        repository = pub.repository or book.repository
+        if not repository:
+            result.add("no-repository", f"{item.name}: set publish.repository or repository.url in book.yaml")
+            continue
+        manifest = json.loads((item.out / "manifest.json").read_text(encoding="utf-8"))
+        present = {key: item.out / file for key, file in ASSETS.items() if (item.out / file).is_file()}
+        try:
+            tag = release_tag(repository, pub.release, run)
+        except RuntimeError as exc:
+            result.add("no-release", f"{item.name}: {exc}")
+            continue
+        base = f"https://github.com/{repository}/releases/download/{tag}"
+        links = {key: f"{base}/{asset_name(item, key)}" for key in present}
+        staged = item.out / "release"
+        shutil.rmtree(staged, ignore_errors=True)
+        staged.mkdir()
+        for key, path in present.items():
+            shutil.copyfile(path, staged / asset_name(item, key))
+        names = sorted(str(staged / asset_name(item, key)) for key in present)
+        if not yes:
+            result.add(
+                "dry-run",
+                f"{item.name}: would upload {len(names)} files to {repository} release {tag}; run with --yes",
+                Severity.WARNING,
+            )
+            continue
+        code, out = run(["release", "upload", tag, *names, "--repo", repository, "--clobber"])
+        if code:
+            result.add("upload-failed", f"{item.name}: {out.strip()}")
+            continue
+        seconds = json.loads((item.out / "timings.json").read_text(encoding="utf-8"))["seconds"]
+        entry = media.entry(
+            folder=item.folder,
+            meta=item.meta,
+            title=item.title,
+            seconds=float(seconds) + settings.output.intro + settings.output.outro,
+            files=links,
+            sha256={key: manifest["files"][ASSETS[key]] for key in present},
+            script_commit=manifest.get("script_commit", ""),
+        )
+        entry["bytes"] = {key: path.stat().st_size for key, path in present.items()}
+        entry["published"] = (now or datetime.now(UTC)).isoformat(timespec="seconds")
+        lock_path = item.repo / media.FILE
+        lock = media.upsert(media.read(lock_path), entry)
+        media.write(lock_path, lock)
+        language = entry["language"]
+        feed_path = item.repo / pub.podcast_feed.format(language=language)
+        feed_path.parent.mkdir(parents=True, exist_ok=True)
+        feed_path.write_text(feed(lock, book, settings, language, now), encoding="utf-8")
+        (item.out / "youtube.txt").write_text(youtube_description(item, book, settings, links), encoding="utf-8")
+        result.artifacts += [*links.values(), str(lock_path), str(feed_path), str(item.out / "youtube.txt")]
+        result.add(
+            "published",
+            f"{item.name}: {len(names)} files on {repository} release {tag}; commit {media.FILE} and the feed",
+            Severity.INFO,
+        )
+        if not pub.podcast_image or not pub.author:
+            result.add(
+                "feed-incomplete",
+                "set publish.author and publish.podcast_image before registering the feed",
+                Severity.WARNING,
+            )
+    return result

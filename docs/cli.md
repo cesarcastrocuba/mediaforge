@@ -29,6 +29,7 @@ the script's path and its last commit.
 | `mediaforge narrate BOOK... [--scenes N,M] [--seed N] [--allow-draft] [--no-mp3] [--force]` | Narrates each book's approved script with the voice profile, checks it with Whisper, narrates failing scenes again, exports the MP3 | `mediaforge.pipeline`, `tools/narrate` |
 | `mediaforge build BOOK... [--no-narrate] [--force]` | `narrate` then `render`; a book whose narration failed is not rendered | `mediaforge.pipeline` |
 | `mediaforge validate BOOK...` | Is each rendered video fit to publish? Files and `manifest.json` sums, up to date, word error rate, duration, loudness, picture size, order of scenes, words and captions, the AI-voice note | `mediaforge.validate`, FFmpeg |
+| `mediaforge publish BOOK... [--yes]` | Validates, then uploads the MP4, poster, captions and MP3 to the book's GitHub release (`gh`, `publish.release`, default the latest), and writes `media.lock.json` and the podcast feed in the book repository and `youtube.txt` next to the video. Without `--yes` it only says what it would upload | `mediaforge.publish`, `mediaforge.media`, GitHub CLI |
 | `mediaforge podcast BOOK...` | Exports each narration as a podcast MP3 with the AI-voice note | `tools/narrate/podcast.py` |
 | `mediaforge render BOOK... [--force]` | Composes and renders each narrated book: `video.mp4`, `poster.jpg`, `captions.vtt` | `mediaforge.compose`, HyperFrames, FFmpeg |
 | `mediaforge release X.Y.Z [--notes FILE]` | Is this commit ready to tag `vX.Y.Z`, and what are its notes? | `coreforge.release.release_check` |
@@ -58,6 +59,9 @@ the script's path and its last commit.
 | the `narrate` and `render` codes | `build` | as in those commands |
 | `missing-file`, `checksum`, `stale`, `wer`, `size`, `duration`, `loudness`, `order`, `no-disclosure`, `unreadable`, `bad-input` | `validate` | error: the video cannot be published as it is |
 | `no-mp3`, `no-commit`, `no-word-times` | `validate` | warning: no podcast episode, no script commit in the manifest, captions on estimated times |
+| `not-valid`, `no-repository`, `no-release`, `upload-failed` | `publish` | error: nothing (or not that book) was published |
+| `dry-run`, `feed-incomplete` | `publish` | warning: `--yes` not given; `publish.author` or `publish.podcast_image` not set for the feed |
+| `published` | `publish` | info: the files are on the release; commit `media.lock.json` and the feed |
 | `version-invalid`, `version-mismatch`, `version-file-missing`, `changelog-missing`, `changelog-section-missing`, `tag-exists` | `release` | error, from CoreForge |
 
 ## Doctor requirements

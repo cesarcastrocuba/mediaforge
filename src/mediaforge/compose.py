@@ -60,6 +60,7 @@ class Book:
     title: str
     summary: str
     site: str
+    repository: str = ""  # owner/name on GitHub, when book.yaml names a GitHub repository
 
 
 def parse_items(screen: str) -> list[Item]:
@@ -96,7 +97,8 @@ def read_book(path: Path) -> Book:
     repository = values.get("repository.url", "")
     owner_repo = re.match(r"https://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$", repository)
     site = f"https://{owner_repo.group(1)}.github.io/{owner_repo.group(2)}/" if owner_repo else repository
-    return Book(values.get("title", ""), values.get("catalog.summary", ""), site)
+    name = f"{owner_repo.group(1)}/{owner_repo.group(2)}" if owner_repo else ""
+    return Book(values.get("title", ""), values.get("catalog.summary", ""), site, name)
 
 
 def cue_time(text: str, sentences: list[dict[str, Any]], word: str) -> float | None:
