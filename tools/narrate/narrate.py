@@ -27,6 +27,7 @@ import json
 import platform
 import time
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import scriptmd
@@ -36,7 +37,19 @@ PAUSE = {".": 0.42, "?": 0.50, "!": 0.45}  # seconds of silence after a take, by
 JITTER = 0.06  # +/- seconds added to each pause, from the seed, so joins do not tick like a metronome
 SCENE_PAUSE = 0.85  # silence between scenes
 FLOOR_DB = -48.0  # below the take's peak by this much counts as silence when trimming
-HEAD, TAIL = 0.08, 0.22  # seconds kept before the first and after the last sound above the floor
+HEAD, TAIL = 0.08, 0.12  # seconds kept before the first and after the last sound of the speech
+FRAME = 0.01  # seconds per level frame when finding the speech
+GAP = 0.03  # silence that separates two sounds
+# A sound at either end of a take that is this short, this far below the loudest frame and sounds
+# like noise rather than voice is a stray noise of the model (a breath or mouth click after the last
+# word). Measured on the Owner's takes: such noises centre at 2.5 to 3.3 kHz with a spectral
+# flatness of 0.16 to 0.25, while a quiet final syllable ("-ten" of "forgotten") centres near
+# 660 Hz with a flatness of 0.024.
+STRAY_SECONDS, STRAY_BELOW_DB = 0.25, 15.0
+NOISE_FLATNESS, NOISE_CENTROID_HZ = 0.08, 1500.0
+# Even a voiced-sounding short sound this far below the loudest frame is no word ("-ten" of
+# "forgotten" was 19 dB below; the faint leftovers at joins were 32 to 50 dB below).
+FAINT_BELOW_DB = 28.0
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0
@@ -51,15 +64,73 @@ def plausible(text: str, seconds: float) -> bool:
     return low * len(text) <= seconds <= high * len(text)
 
 
+def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda start, end: True) -> tuple[int, int]:
+    """First and past-the-end frame of the speech in a take, given each frame's level in dB.
+
+    Frames above the floor form sounds, split by gaps of at least ``GAP``; short, quiet sounds at
+    either end that ``noisy(start, end)`` finds noise-like are stray noises and are left out.
+    """
+    peak = max(levels)
+    gap = max(1, round(GAP / FRAME))
+    sounds: list[list[int]] = []
+    quiet = gap
+    for i, level in enumerate(levels):
+        if level > peak + FLOOR_DB:
+            if quiet >= gap or not sounds:
+                sounds.append([i, i + 1])
+            else:
+                sounds[-1][1] = i + 1
+            quiet = 0
+        else:
+            quiet += 1
+
+    def stray(sound: list[int]) -> bool:
+        start, end = sound
+        short = (end - start) * FRAME <= STRAY_SECONDS
+        loudest = max(levels[start:end])
+        if not short or loudest >= peak - STRAY_BELOW_DB:
+            return False
+        return loudest < peak - FAINT_BELOW_DB or noisy(start, end)
+
+    while len(sounds) > 1 and stray(sounds[-1]):
+        sounds.pop()
+    while len(sounds) > 1 and stray(sounds[0]):
+        sounds.pop(0)
+    return sounds[0][0], sounds[-1][1]
+
+
 def trim(samples: Any, rate: int) -> Any:
-    """Cut leading and trailing silence, keeping breath and the decay of the last word."""
+    """Keep the speech, its breath in and the decay of its last word; drop silence and stray noises."""
     import numpy as np
 
-    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
-    if peak == 0.0:
+    size = int(FRAME * rate)
+    count = samples.size // size
+    if count == 0 or not np.any(samples):
         return samples[:0]
-    loud = np.flatnonzero(np.abs(samples) > peak * 10 ** (FLOOR_DB / 20))
-    return samples[max(loud[0] - int(HEAD * rate), 0) : loud[-1] + int(TAIL * rate) + 1]
+    frames = samples[: count * size].reshape(count, size)
+    levels = (10 * np.log10(np.mean(frames.astype("float64") ** 2, axis=1) + 1e-12)).tolist()
+
+    def noisy(start: int, end: int) -> bool:
+        """Breath and clicks: energy high in the spectrum or spread flat, unlike a voiced syllable."""
+        chunk = samples[start * size : end * size].astype("float64") * np.hanning((end - start) * size)
+        power = np.abs(np.fft.rfft(chunk)) ** 2 + 1e-20
+        freqs = np.fft.rfftfreq(chunk.size, 1 / rate)
+        flatness = float(np.exp(np.mean(np.log(power))) / np.mean(power))
+        centroid = float(np.sum(freqs * power) / np.sum(power))
+        return flatness > NOISE_FLATNESS or centroid > NOISE_CENTROID_HZ
+
+    first, last = speech_span(levels, noisy)
+    # Never reach back into a stray noise before the speech or on into one after it.
+    head = max(first * size - int(HEAD * rate), 0)
+    tail = min(last * size + int(TAIL * rate), samples.size)
+    quiet = np.asarray(levels) <= max(levels) + FLOOR_DB
+    before = np.flatnonzero(~quiet[:first])
+    after = np.flatnonzero(~quiet[last:])
+    if before.size:
+        head = max(head, (before[-1] + 1) * size)
+    if after.size:
+        tail = min(tail, (last + after[0]) * size)
+    return samples[head:tail]
 
 
 def shape(samples: Any, rate: int) -> Any:
