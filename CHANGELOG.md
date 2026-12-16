@@ -5,13 +5,6 @@ use semantic versioning.
 
 ## [Unreleased]
 
-### Added
-
-- `tools/narrate`: `podcast.py` exports each narration as `narration.mp3` for podcasts with FFmpeg
-  (a gentle 3:1 speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP true peak,
-  mono 96 kbit/s at 44.1 kHz, ID3 title and a note that the voice is AI-generated); `run.ps1` runs
-  it when FFmpeg is installed.
-
 ### Fixed
 
 - `tools/narrate`: a take far shorter or longer than its text (0.035 to 0.16 s per character) is
@@ -37,6 +30,11 @@ use semantic versioning.
   now checks for uv first and refreshes existing environments when a pin changes.
 
 ### Added
+
+- `tools/narrate`: `podcast.py` exports each narration as `narration.mp3` for podcasts with FFmpeg
+  (a gentle 3:1 speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP true peak,
+  mono 96 kbit/s at 44.1 kHz, ID3 title and a note that the voice is AI-generated); `run.ps1` runs
+  it when FFmpeg is installed.
 
 - `tools/narrate`: narrates an approved video script (`video/<kind>/script.md` in a book) with the
   Owner's cloned voice (Chatterbox, `MF-DEC-010`) on the Owner's GPU: one take per sentence,
