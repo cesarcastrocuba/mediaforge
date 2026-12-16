@@ -1,7 +1,7 @@
 # MediaForge
 
 The video product of the forges: one narrated, subtitled video per chapter of the handbooks, plus
-trailers, built reproducibly from the book repositories. Documentation site:
+an overview of each book, built reproducibly from the book repositories. Documentation site:
 <https://cesarcastrocuba.github.io/mediaforge/>.
 
 MediaForge is at **Phase 0**: the repository skeleton. The video pipeline arrives after the Owner

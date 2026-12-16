@@ -1,6 +1,6 @@
 """Compose a narrated video as a HyperFrames project: one HTML page of scenes, timed by the narration.
 
-Inputs: the book's ``video/<kind>/script.md`` (scenes, layouts, on-screen text), its ``book.yaml``
+Inputs: the book's ``video/<folder>/script.md`` (scenes, layouts, on-screen text), its ``book.yaml``
 (title, catalog summary, repository) and the narration folder that ``tools/narrate`` writes
 (``narration.wav`` and ``timings.json``). Output: a folder with ``index.html``, the DesignForge
 fonts and a copy of the narration, which ``hyperframes render`` turns into the MP4 (``MF-DEC-002``).
@@ -296,7 +296,7 @@ def compose(
     )
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width={output.width}, height={output.height}">
-<title>{html.escape(book.title)}: {html.escape(script.meta.get("kind", "video"))}</title>
+<title>{html.escape(book.title)}: {html.escape(script.meta.get("subject.kind", "video"))}</title>
 <style>{stylesheet(_tokens(), output.width, output.height)}</style></head>
 <body><div id="root" data-composition-id="main" data-no-timeline data-start="0" data-duration="{total}" data-width="{output.width}" data-height="{output.height}">
 {chr(10).join(sections)}
@@ -311,10 +311,10 @@ def compose(
     return {"scenes": len(sections), "seconds": total, "fps": output.fps, "out": str(out)}
 
 
-def compose_command(book: Path, kind: str, narration: Path, out: Path, output: Output | None = None) -> Result:
+def compose_command(book: Path, folder: str, narration: Path, out: Path, output: Output | None = None) -> Result:
     """``mediaforge compose``: the HyperFrames project of one book video, as a forge result."""
     result = Result(command="compose", product="mediaforge")
-    script_path = book / "video" / kind / "script.md"
+    script_path = book / "video" / folder / "script.md"
     for path in (script_path, book / "book.yaml", narration / "timings.json", narration / "narration.wav"):
         if not path.is_file():
             result.add("missing-input", f"{path} not found", file=str(path))
@@ -323,6 +323,10 @@ def compose_command(book: Path, kind: str, narration: Path, out: Path, output: O
     script = scriptmd.parse(script_path.read_text(encoding="utf-8"))
     if script.meta.get("status") != "approved":
         result.add("script-not-approved", f"{script_path} is not approved", file=str(script_path))
+        return result
+    for problem in scriptmd.subject_problems(script.meta):
+        result.add("bad-subject", problem, file=str(script_path))
+    if result.problems:
         return result
     try:
         result.data.update(compose(script_path, book / "book.yaml", narration, out, output))

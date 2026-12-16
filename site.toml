@@ -15,6 +15,10 @@ source = "docs/cli.md"
 title = "Command line"
 
 [[pages]]
+source = "docs/media-lock.md"
+title = "media.lock.json"
+
+[[pages]]
 source = "docs/decisions.md"
 title = "Decisions"
 

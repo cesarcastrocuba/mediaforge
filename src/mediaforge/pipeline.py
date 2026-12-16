@@ -92,7 +92,7 @@ class Video:
     """One book video: where its script is and where its files go."""
 
     repo: Path
-    kind: str
+    folder: str  # under video/: overview, a chapter stem, cases/<slug>, documents/<slug>
     script: Path
     name: str
     title: str
@@ -100,19 +100,21 @@ class Video:
     meta: dict[str, str] = field(default_factory=dict)
 
 
-def video(repo: Path, kind: str, settings: Settings, root: Path) -> Video:
+def video(repo: Path, folder: str, settings: Settings, root: Path) -> Video:
     """Absolute paths, because the tools run in their own folders."""
     repo, root = repo.resolve(), root.resolve()
-    script = repo / "video" / kind / "script.md"
+    script = repo / "video" / folder / "script.md"
     if not script.is_file():
-        raise ValueError(f"{script} not found: pull the book repository, or check --kind")
+        raise ValueError(f"{script} not found: pull the book repository, or check --video")
     text = script.read_text(encoding="utf-8")
     parsed = scriptmd.parse(text)
+    if problems := scriptmd.subject_problems(parsed.meta):
+        raise ValueError(f"{script}: {problems[0]}")
     name = parsed.meta.get("book") or repo.name
     title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), name)
-    folder = Path(settings.output.folder)
-    folder = folder if folder.is_absolute() else root / folder
-    return Video(repo, kind, script, name, title, folder / name, dict(parsed.meta))
+    out = Path(settings.output.folder)
+    out = out if out.is_absolute() else root / out
+    return Video(repo, folder, script, name, title, out / name / folder, dict(parsed.meta))
 
 
 def reference(settings: Settings, root: Path) -> Path:
@@ -186,7 +188,7 @@ def narrate(
     settings: Settings,
     *,
     root: Path = Path("."),
-    kind: str = "trailer",
+    video_dir: str = "overview",
     scenes: str = "",
     allow_draft: bool = False,
     mp3: bool = True,
@@ -198,7 +200,7 @@ def narrate(
     result = Result(command="narrate", product=PRODUCT)
     try:
         ref = reference(settings, root)
-        videos = [video(find_book(book, settings, root), kind, settings, root) for book in books]
+        videos = [video(find_book(book, settings, root), video_dir, settings, root) for book in books]
     except ValueError as exc:
         result.add("bad-input", str(exc))
         return result
@@ -221,7 +223,7 @@ def narrate(
             result.add("cached", f"{item.name}: the narration is up to date", Severity.INFO)
             result.artifacts.append(str(item.out / "narration.wav"))
             if mp3 and not (item.out / "narration.mp3").is_file():
-                exported = podcast([str(item.repo)], settings, root=root, kind=kind, runner=runner)
+                exported = podcast([str(item.repo)], settings, root=root, video_dir=video_dir, runner=runner)
                 result.extend(exported.problems)
                 result.artifacts += exported.artifacts
             continue
@@ -229,7 +231,7 @@ def narrate(
         wanted, retake, failed = scenes, [], False
         for attempt in range(max(settings.quality.attempts, 1)):
             command = [str(pythons["chatterbox"]), str(tools / "narrate" / "narrate.py"), "--script", str(item.script)]
-            command += ["--ref", str(ref), "--out", str(item.out.parent), "--seed", str(settings.voice.seed + attempt)]
+            command += ["--ref", str(ref), "--out", str(item.out), "--seed", str(settings.voice.seed + attempt)]
             command += ["--language", settings.voice.language, "--revision", settings.voice.model_revision]
             command += ["--scenes", wanted] if wanted else []
             command += ["--allow-draft"] if allow_draft else []
@@ -258,7 +260,7 @@ def narrate(
         result.artifacts.append(str(item.out / "narration.wav"))
         if mp3:
             exported = podcast(
-                [str(item.repo)], settings, root=root, kind=kind, runner=runner, python=pythons["whisper"]
+                [str(item.repo)], settings, root=root, video_dir=video_dir, runner=runner, python=pythons["whisper"]
             )
             result.extend(exported.problems)
             result.artifacts += exported.artifacts
@@ -270,7 +272,7 @@ def podcast(
     settings: Settings,
     *,
     root: Path = Path("."),
-    kind: str = "trailer",
+    video_dir: str = "overview",
     runner: Runner = run,
     python: Path | None = None,
     environ: Mapping[str, str] | None = None,
@@ -283,7 +285,7 @@ def podcast(
     tools = tools_folder(environ)
     for book in books:
         try:
-            item = video(find_book(book, settings, root), kind, settings, root)
+            item = video(find_book(book, settings, root), video_dir, settings, root)
         except ValueError as exc:
             result.add("bad-input", str(exc))
             continue
@@ -328,7 +330,7 @@ def render(
     settings: Settings,
     *,
     root: Path = Path("."),
-    kind: str = "trailer",
+    video_dir: str = "overview",
     force: bool = False,
     runner: Runner = run,
     environ: Mapping[str, str] | None = None,
@@ -336,7 +338,7 @@ def render(
     """Compose, render, level, poster and captions of each narrated book (MF-DEC-002, MF-DEC-007)."""
     result = Result(command="render", product=PRODUCT)
     try:
-        videos = [video(find_book(book, settings, root), kind, settings, root) for book in books]
+        videos = [video(find_book(book, settings, root), video_dir, settings, root) for book in books]
     except ValueError as exc:
         result.add("bad-input", str(exc))
         return result
@@ -362,7 +364,7 @@ def render(
             continue
         (item.out / "video.key").unlink(missing_ok=True)
         project = item.out / "project"
-        composed = compose_command(item.repo, kind, item.out, project, out)
+        composed = compose_command(item.repo, video_dir, item.out, project, out)
         if composed.problems:
             result.extend(composed.problems)
             continue
@@ -391,7 +393,7 @@ def build(
     settings: Settings,
     *,
     root: Path = Path("."),
-    kind: str = "trailer",
+    video_dir: str = "overview",
     narration: bool = True,
     force: bool = False,
     runner: Runner = run,
@@ -401,15 +403,15 @@ def build(
     result = Result(command="build", product=PRODUCT)
     ready = list(books)
     if narration:
-        narrated = narrate(books, settings, root=root, kind=kind, force=force, runner=runner, environ=environ)
+        narrated = narrate(books, settings, root=root, video_dir=video_dir, force=force, runner=runner, environ=environ)
         result.extend(narrated.problems)
         result.artifacts += narrated.artifacts
         if any(p.code in ("bad-input", "missing-tool", "environment") for p in narrated.problems):
             return result
         failed = set(narrated.data.get("failed", []))
-        ready = [b for b in books if video(find_book(b, settings, root), kind, settings, root).name not in failed]
+        ready = [b for b in books if video(find_book(b, settings, root), video_dir, settings, root).name not in failed]
     if ready:
-        rendered = render(ready, settings, root=root, kind=kind, force=force, runner=runner, environ=environ)
+        rendered = render(ready, settings, root=root, video_dir=video_dir, force=force, runner=runner, environ=environ)
         result.extend(rendered.problems)
         result.artifacts += rendered.artifacts
     return result

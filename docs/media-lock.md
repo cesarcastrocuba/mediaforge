@@ -1,0 +1,44 @@
+# `media.lock.json`
+
+The index of a repository's published videos and audio (`MF-DEC-012`), the counterpart of
+`xrefs.lock.json`. `mediaforge publish` writes it at the root of the book (or DocForge)
+repository; HandbookForge and DocForge read it to show the video and audio buttons on the page a
+video covers, and show nothing where there is no entry. It holds links and checksums only: the
+files stay in the repository's GitHub release (`MF-DEC-008`).
+
+```json
+{
+  "schema": "mediaforge.media-lock/1",
+  "videos": [
+    {
+      "id": "en/overview",
+      "subject": {"kind": "overview"},
+      "language": "en",
+      "title": "Solutions Architecture Handbook: overview",
+      "seconds": 120.3,
+      "files": {
+        "mp4": "https://github.com/OWNER/REPO/releases/download/TAG/en-overview.mp4",
+        "poster": "https://github.com/OWNER/REPO/releases/download/TAG/en-overview.jpg",
+        "vtt": "https://github.com/OWNER/REPO/releases/download/TAG/en-overview.vtt",
+        "mp3": "https://github.com/OWNER/REPO/releases/download/TAG/en-overview.mp3"
+      },
+      "sha256": {"mp4": "…", "poster": "…", "vtt": "…", "mp3": "…"},
+      "script_commit": "40-character commit of video/overview/script.md",
+      "youtube": "https://www.youtube.com/watch?v=…"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | `<language>/<folder under video/>`: `en/overview`, `en/ch03-quality-attributes`, `en/cases/bank-onboarding` |
+| `subject` | `kind`: `overview`, `chapter`, `appendix`, `case` or `document`; `source`: the manuscript file of a chapter or appendix; `companion`: the slug of a case or document in `xrefs.lock.json` |
+| `language`, `title`, `seconds` | From the script and its narration |
+| `files` | `https` release URLs of `mp4`, `poster`, `vtt` and `mp3`; a video has at least an MP4 or an MP3 |
+| `sha256` | The SHA-256 of each file listed |
+| `script_commit` | The commit of the approved script the files were made from |
+| `youtube` | Optional: the YouTube copy, once uploaded |
+
+Entries are sorted by `id`; publishing a video again replaces its entry. A reader ignores fields
+it does not know, and a new `schema` version means a breaking change.

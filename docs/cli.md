@@ -7,7 +7,8 @@ one `coreforge.result/v1` document), and exits `0` with no error, `1` when a che
 and `2` when the command could not run. `--verbose` also prints `info` lines.
 
 `narrate`, `podcast` and `render` take book repositories as paths or as names under
-`sources.books`, and `--kind` (default `trailer`) and `--root` (the folder with `mediaforge.toml`).
+`sources.books`, and `--video`, the script's folder under `video/` (default `overview`;
+a chapter's file stem, `cases/<slug>` or `documents/<slug>`), and `--root` (the folder with `mediaforge.toml`).
 A narration or video is made again only when what it depends on changed: `narration.key` and
 `video.key` next to it hold a SHA-256 of the script, the reference recording, the voice and
 quality settings and the tool code (narration), or of the script, `book.yaml`, the narration, the
@@ -19,7 +20,7 @@ quality settings and the tool code (narration), or of the script, `book.yaml`, t
 | `mediaforge status [--offline]` | Which CoreForge, DesignForge and DiagramForge releases this repository pins and which are installed; whether a newer release is out; the videos (none yet) | `coreforge.pins` |
 | `mediaforge init [--root DIR] [--force]` | Writes a commented `mediaforge.toml` with every setting at its default | `mediaforge.config` |
 | `mediaforge config [--root DIR]` | The settings in force and where each one comes from (default, user file, project file, environment, command line) | `mediaforge.config` |
-| `mediaforge compose BOOK --narration DIR --out DIR [--kind KIND]` | Writes the HyperFrames project of a book video, sized and timed by `[output]` | `mediaforge.compose` |
+| `mediaforge compose BOOK --narration DIR --out DIR [--video FOLDER]` | Writes the HyperFrames project of a book video, sized and timed by `[output]` | `mediaforge.compose` |
 | `mediaforge narrate BOOK... [--scenes N,M] [--seed N] [--allow-draft] [--no-mp3] [--force]` | Narrates each book's approved script with the voice profile, checks it with Whisper, narrates failing scenes again, exports the MP3 | `mediaforge.pipeline`, `tools/narrate` |
 | `mediaforge build BOOK... [--no-narrate] [--force]` | `narrate` then `render`; a book whose narration failed is not rendered | `mediaforge.pipeline` |
 | `mediaforge podcast BOOK...` | Exports each narration as a podcast MP3 with the AI-voice note | `tools/narrate/podcast.py` |
@@ -38,7 +39,7 @@ quality settings and the tool code (narration), or of the script, `book.yaml`, t
 | `exists` | `init` | error: `mediaforge.toml` exists and `--force` was not given |
 | `setting` | `config` | info: one setting, its value and its source |
 | `no-voice`, `no-consent` | `config` | warning: `voice.reference` or `voice.consent` is not set |
-| `missing-input`, `script-not-approved`, `bad-script` | `compose` | error |
+| `missing-input`, `script-not-approved`, `bad-subject`, `bad-script` | `compose` | error: `bad-subject` when the front matter does not say what the video covers (MF-DEC-012) |
 | `bad-input`, `missing-tool`, `environment`, `narrate-failed` | `narrate` | error |
 | `unpinned-model` | `narrate` | warning: `voice.model_revision` is `main`, so a new upload of the model could change the voice |
 | `cached` | `narrate`, `render`, `build` | info: the inputs did not change, so the result was kept (`--force` makes it again) |

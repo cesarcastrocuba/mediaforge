@@ -2,7 +2,7 @@
 
 Runs after ``narrate.py``::
 
-    python podcast.py --out out/<book> --title "Solutions Architecture Handbook: trailer"
+    python podcast.py --out out/<book>/overview --title "Solutions Architecture Handbook: overview"
 
 A gentle speech compressor (3:1 above -28 dBFS) first, because the narration's peaks are high for
 its average level and ``loudnorm`` alone stops about 1.5 LU short of the target under the peak
@@ -71,7 +71,7 @@ def encode_command(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, required=True, help="the book's output folder (out/<book>)")
+    parser.add_argument("--out", type=Path, required=True, help="the video's output folder (out/<book>/<video>)")
     parser.add_argument("--title", default="", help="episode title (default: the folder name)")
     parser.add_argument("--artist", default="", help="episode artist (default: none)")
     parser.add_argument("--comment", default=COMMENT, help="the AI-voice note in the ID3 comment")

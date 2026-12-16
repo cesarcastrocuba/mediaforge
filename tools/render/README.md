@@ -25,7 +25,7 @@ mediaforge render solutions software enterprise
 It installs the locked HyperFrames (`npm ci` here), removes browser install locks older than ten
 minutes that a killed render left in `~/.cache/hyperframes` (they make later renders hang without
 a message), composes the project and renders it with telemetry off. Output per book in
-`<output.folder>/<book>/`, next to the narration: `video.mp4` (size, frame rate, title time and
+`<output.folder>/<book>/<video>/`, next to the narration: `video.mp4` (size, frame rate, title time and
 loudness from `[output]`: by default 1920x1080, 30 fps, H.264 and AAC, -16 LUFS and -1.5 dBTP,
 the title showing 1.2 s before the narration), `poster.jpg` (at `output.poster_at`),
 `captions.vtt` (on the video's clock) and the HyperFrames `project/` it came from. Nothing here is
@@ -33,7 +33,7 @@ committed.
 
 ## On-screen text
 
-Each scene of `video/<kind>/script.md` may carry:
+Each scene of `video/<folder>/script.md` may carry:
 
 - `- screen:` items separated by `|`, each `[*]label[: detail][ @cue]`: `*` highlights the item,
   `detail` is a second, smaller line, and `cue` is the spoken word at which the item appears (by

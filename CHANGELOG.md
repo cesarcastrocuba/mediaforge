@@ -5,6 +5,16 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The pilot's trailer is the book's overview (MF-DEC-012): scripts live in `video/overview/` and
+  every script says what it covers in its front matter, `subject.kind` (`overview`, `chapter`,
+  `appendix`, `case`, `document`) with `subject.source` or `subject.companion`; `compose`,
+  `narrate` and `render` refuse a script without it. `--kind` is now `--video` (the script's folder
+  under `video/`, default `overview`), and each video's files go to
+  `<output.folder>/<book>/<video>/`, so one book can have many videos. `narrate.py --out` is that
+  folder.
+
 ### Removed
 
 - `tools/narrate/run.ps1` and `tools/render/run.ps1` (Windows only, with the Owner's paths): use
@@ -44,6 +54,9 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge.media`: the `media.lock.json` index of a repository's published videos (entries by
+  `<language>/<video>`, subject, release URLs, SHA-256 sums, script commit), with its checks;
+  `docs/media-lock.md` describes it for HandbookForge and DocForge.
 - `mediaforge narrate`, `render` and `build` skip a narration or video whose inputs did not change
   (`narration.key`, `video.key`: SHA-256 of what each depends on); `--force` makes it again.
 - `voice.model_revision`: `narrate.py --revision` loads the Chatterbox weights at that commit of the
