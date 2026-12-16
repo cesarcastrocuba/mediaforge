@@ -111,6 +111,9 @@ def test_speech_span_leaves_out_stray_noises_but_keeps_pauses_and_short_words():
     syllable = levels[:155] + silence * 4 + breath * 20 + silence * 10
     assert narrate.speech_span(syllable, lambda start, end: False) == (20, 179)
     assert narrate.speech_span(syllable, lambda start, end: True) == (35, 155)
+    # A faint short sound is dropped even when it sounds voiced.
+    faint = levels[:155] + silence * 4 + [-50.0] * 10 + silence * 10
+    assert narrate.speech_span(faint, lambda start, end: False) == (20, 155)
     # A take that is only a quiet sound keeps it.
     assert narrate.speech_span(silence * 5 + breath * 5 + silence * 5) == (5, 10)
 

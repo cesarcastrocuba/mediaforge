@@ -47,6 +47,9 @@ GAP = 0.03  # silence that separates two sounds
 # 660 Hz with a flatness of 0.024.
 STRAY_SECONDS, STRAY_BELOW_DB = 0.25, 15.0
 NOISE_FLATNESS, NOISE_CENTROID_HZ = 0.08, 1500.0
+# Even a voiced-sounding short sound this far below the loudest frame is no word ("-ten" of
+# "forgotten" was 19 dB below; the faint leftovers at joins were 32 to 50 dB below).
+FAINT_BELOW_DB = 28.0
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0
@@ -75,7 +78,10 @@ def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda 
     def stray(sound: list[int]) -> bool:
         start, end = sound
         short = (end - start) * FRAME <= STRAY_SECONDS
-        return short and max(levels[start:end]) < peak - STRAY_BELOW_DB and noisy(start, end)
+        loudest = max(levels[start:end])
+        if not short or loudest >= peak - STRAY_BELOW_DB:
+            return False
+        return loudest < peak - FAINT_BELOW_DB or noisy(start, end)
 
     while len(sounds) > 1 and stray(sounds[-1]):
         sounds.pop()
