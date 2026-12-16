@@ -33,11 +33,13 @@ from designforge.assets import asset_dir
 from designforge.themes import theme_dir
 
 from . import script as scriptmd
+from .config import Output
 
-WIDTH, HEIGHT, FPS = 1920, 1080, 30  # MF-DEC-007
-LEAD = 0.35  # seconds a scene appears before its first word
-INTRO = 1.2  # seconds of the title on screen before the narration starts
-OUTRO = 1.5  # seconds the closing stays on screen after the last word
+# The defaults of mediaforge.toml [output] (MF-DEC-007, MF-DEC-013).
+WIDTH, HEIGHT, FPS = Output.width, Output.height, Output.fps
+LEAD = Output.lead  # seconds a scene appears before its first word
+INTRO = Output.intro  # seconds of the title on screen before the narration starts
+OUTRO = Output.outro  # seconds the closing stays on screen after the last word
 ENTER = 0.6  # seconds an element takes to come in
 FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
 LAYOUTS = ("title", "statement", "list", "diagram", "closing")
@@ -138,7 +140,9 @@ def _item_html(item: Item, kind: str, extra: str = "") -> str:
     return f'<div class="{classes}" {_enter(item.at)}><div class="label">{html.escape(item.label)}</div>{detail}</div>'
 
 
-def scene_html(scene: scriptmd.Scene, timing: dict[str, Any], book: Book, start: float, end: float) -> str:
+def scene_html(
+    scene: scriptmd.Scene, timing: dict[str, Any], book: Book, start: float, end: float, lead: float = LEAD
+) -> str:
     layout = scene.fields.get("layout", "list")
     if layout not in LAYOUTS:
         raise ValueError(f"scene {scene.number}: unknown layout {layout!r}; use one of {', '.join(LAYOUTS)}")
@@ -146,8 +150,8 @@ def scene_html(scene: scriptmd.Scene, timing: dict[str, Any], book: Book, start:
     time_items(items, timing, scene.text)
     # HyperFrames runs a clip's CSS animations on the clip's own clock, which starts at ``start``.
     for item in items:
-        item.at = max(item.at - start, LEAD)
-    first = LEAD
+        item.at = max(item.at - start, lead)
+    first = lead
     body: list[str] = []
     if layout == "title":
         body += [
@@ -195,14 +199,14 @@ def scene_html(scene: scriptmd.Scene, timing: dict[str, Any], book: Book, start:
     )
 
 
-def stylesheet(color: dict[str, str]) -> str:
+def stylesheet(color: dict[str, str], width: int = WIDTH, height: int = HEIGHT) -> str:
     return f"""
 @font-face {{ font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; }}
 @font-face {{ font-family: Inter; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 600; }}
 @font-face {{ font-family: Inter; src: url(fonts/Inter-Bold.woff2) format("woff2"); font-weight: 700; }}
 * {{ margin: 0; padding: 0; box-sizing: border-box; }}
-html, body {{ width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; background: {color["canvas"]}; }}
-#root {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; font-family: Inter, sans-serif;
+html, body {{ width: {width}px; height: {height}px; overflow: hidden; background: {color["canvas"]}; }}
+#root {{ position: relative; width: {width}px; height: {height}px; font-family: Inter, sans-serif;
   color: {color["text"]}; background: {color["canvas"]}; }}
 #root::before {{ content: ""; position: absolute; inset: 0 0 auto 0; height: 14px; background: {color["accent_solid"]}; }}
 .footer {{ position: absolute; left: 160px; right: 160px; bottom: 56px; display: flex; justify-content: space-between;
@@ -255,25 +259,28 @@ def shift(timings: dict[str, Any], offset: float) -> dict[str, Any]:
     return {**timings, "scenes": scenes}
 
 
-def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> dict[str, Any]:
+def compose(
+    script_path: Path, book_path: Path, narration: Path, out: Path, output: Output | None = None
+) -> dict[str, Any]:
     """Write the HyperFrames project to ``out`` and return a summary (scenes, seconds)."""
     script = scriptmd.parse(script_path.read_text(encoding="utf-8"))
     spoken = json.loads((narration / "timings.json").read_text(encoding="utf-8"))
-    timings = shift(spoken, INTRO)
+    output = output or Output()
+    timings = shift(spoken, output.intro)
     by_number = {scene["scene"]: scene for scene in timings["scenes"]}
     missing = [scene.number for scene in script.scenes if scene.number not in by_number]
     if missing:
         raise ValueError(f"timings.json has no times for scenes {missing}: narrate the script again")
     book = read_book(book_path)
-    total = round(INTRO + float(spoken["seconds"]) + OUTRO, 3)
+    total = round(output.intro + float(spoken["seconds"]) + output.outro, 3)
 
     sections = []
     for index, scene in enumerate(script.scenes):
         timing = by_number[scene.number]
-        start = 0.0 if index == 0 else max(float(timing["start"]) - LEAD, 0.0)
+        start = 0.0 if index == 0 else max(float(timing["start"]) - output.lead, 0.0)
         following = script.scenes[index + 1].number if index + 1 < len(script.scenes) else None
-        end = total if following is None else max(float(by_number[following]["start"]) - LEAD, start + 0.5)
-        sections.append(scene_html(scene, timing, book, start, end))
+        end = total if following is None else max(float(by_number[following]["start"]) - output.lead, start + 0.5)
+        sections.append(scene_html(scene, timing, book, start, end, output.lead))
 
     out.mkdir(parents=True, exist_ok=True)
     (out / "fonts").mkdir(exist_ok=True)
@@ -288,23 +295,23 @@ def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> d
         f"<span>{html.escape(book.title)}</span><span>{html.escape(book.site)}</span></div>"
     )
     page = f"""<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width={WIDTH}, height={HEIGHT}">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width={output.width}, height={output.height}">
 <title>{html.escape(book.title)}: {html.escape(script.meta.get("kind", "video"))}</title>
-<style>{stylesheet(_tokens())}</style></head>
-<body><div id="root" data-composition-id="main" data-no-timeline data-start="0" data-duration="{total}" data-width="{WIDTH}" data-height="{HEIGHT}">
+<style>{stylesheet(_tokens(), output.width, output.height)}</style></head>
+<body><div id="root" data-composition-id="main" data-no-timeline data-start="0" data-duration="{total}" data-width="{output.width}" data-height="{output.height}">
 {chr(10).join(sections)}
 {footer}
-<audio id="narration" class="clip" src="narration.wav" data-start="{INTRO}" data-duration="{spoken["seconds"]}" data-track-index="2"></audio>
+<audio id="narration" class="clip" src="narration.wav" data-start="{output.intro}" data-duration="{spoken["seconds"]}" data-track-index="2"></audio>
 </div></body></html>
 """
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "package.json").write_text(
         json.dumps({"name": "mediaforge-video", "private": True}) + "\n", encoding="utf-8"
     )
-    return {"scenes": len(sections), "seconds": total, "fps": FPS, "out": str(out)}
+    return {"scenes": len(sections), "seconds": total, "fps": output.fps, "out": str(out)}
 
 
-def compose_command(book: Path, kind: str, narration: Path, out: Path) -> Result:
+def compose_command(book: Path, kind: str, narration: Path, out: Path, output: Output | None = None) -> Result:
     """``mediaforge compose``: the HyperFrames project of one book video, as a forge result."""
     result = Result(command="compose", product="mediaforge")
     script_path = book / "video" / kind / "script.md"
@@ -318,7 +325,7 @@ def compose_command(book: Path, kind: str, narration: Path, out: Path) -> Result
         result.add("script-not-approved", f"{script_path} is not approved", file=str(script_path))
         return result
     try:
-        result.data.update(compose(script_path, book / "book.yaml", narration, out))
+        result.data.update(compose(script_path, book / "book.yaml", narration, out, output))
     except ValueError as exc:
         result.add("bad-script", str(exc), file=str(script_path))
         return result

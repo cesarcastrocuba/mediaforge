@@ -39,6 +39,10 @@ use semantic versioning.
 
 ### Added
 
+- Settings (`MF-DEC-013`): `mediaforge.toml`, `MEDIAFORGE_<SECTION>_<KEY>` variables and the user's
+  `config.toml`, with the pilot's values as defaults; `mediaforge init` writes a commented file and
+  `mediaforge config` shows each setting and its source. `compose` takes picture size, frame rate,
+  intro, closing and scene lead from `[output]`. Unknown or mistyped settings are refused.
 - `mediaforge compose`: writes the HyperFrames project of a book video from its approved script,
   `book.yaml` and narration: one scene per script scene (layouts `title`, `statement`, `list`,
   `diagram` as columns, flow or boxes, and `closing`), styled from the DesignForge theme tokens
