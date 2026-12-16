@@ -12,6 +12,8 @@ license = { text = "MIT" }
 dependencies = [
   # The forge contract: result model, doctor, pins and release checks (CF-DEC-002).
   "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@c4ab4f01ca9819c9e5212117caf9191abb1bcae2", # v0.19.0
+  # The look of the videos: theme tokens and fonts (MF-DEC-002).
+  "designforge @ git+https://github.com/cesarcastrocuba/designforge@f9650df35606319ae52d21376ff0eb40d42a4d82", # v0.8.0
 ]
 
 [project.optional-dependencies]

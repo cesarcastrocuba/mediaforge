@@ -1,0 +1,8 @@
+{
+  "name": "mediaforge-render",
+  "private": true,
+  "description": "The video engine of MF-DEC-002, pinned to an exact version.",
+  "dependencies": {
+    "hyperframes": "0.10.46"
+  }
+}

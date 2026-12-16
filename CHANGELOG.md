@@ -31,11 +31,19 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge compose`: writes the HyperFrames project of a book video from its approved script,
+  `book.yaml` and narration: one scene per script scene (layouts `title`, `statement`, `list`,
+  `diagram` as columns, flow or boxes, and `closing`), styled from the DesignForge theme tokens
+  with the Inter fonts, on-screen items from the scene's `screen:` bullet appearing when their cue
+  word is spoken, and plain CSS animations (no GSAP). DesignForge v0.8.0 becomes a dependency.
+- `tools/render`: HyperFrames 0.10.46 pinned with its lock file, and `run.ps1` to compose, render,
+  normalize loudness (-16 LUFS), extract the poster and copy the captions per book.
+- `mediaforge.script` (moved from `tools/narrate/scriptmd.py`): the script reader is shared by the
+  package and the narration tool.
 - `tools/narrate`: `podcast.py` exports each narration as `narration.mp3` for podcasts with FFmpeg
   (a gentle 3:1 speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP true peak,
   mono 96 kbit/s at 44.1 kHz, ID3 title and a note that the voice is AI-generated); `run.ps1` runs
   it when FFmpeg is installed.
-
 - `tools/narrate`: narrates an approved video script (`video/<kind>/script.md` in a book) with the
   Owner's cloned voice (Chatterbox, `MF-DEC-010`) on the Owner's GPU: one take per sentence,
   trimmed and joined with fixed pauses, `narration.wav`, per-scene files, `timings.json` and

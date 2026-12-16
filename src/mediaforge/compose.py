@@ -1,0 +1,308 @@
+"""Compose a narrated video as a HyperFrames project: one HTML page of scenes, timed by the narration.
+
+Inputs: the book's ``video/<kind>/script.md`` (scenes, layouts, on-screen text), its ``book.yaml``
+(title, catalog summary, repository) and the narration folder that ``tools/narrate`` writes
+(``narration.wav`` and ``timings.json``). Output: a folder with ``index.html``, the DesignForge
+fonts and a copy of the narration, which ``hyperframes render`` turns into the MP4 (``MF-DEC-002``).
+
+Scenes are plain HTML and CSS styled from the DesignForge theme tokens. Every movement is a CSS
+animation whose delay counts from the start of its scene (a HyperFrames clip), which HyperFrames
+seeks frame by frame; no
+JavaScript animation library is used.
+
+On-screen text comes from each scene's ``- screen:`` bullet: items separated by ``|``, each
+``[*]label[: detail][ @cue]``. ``*`` highlights the item, ``detail`` is a smaller second line and
+``cue`` is the word of the spoken text at which the item appears (by default the label's first
+word; if neither is spoken the items are spread over the scene). A ``diagram`` scene draws its items
+as columns (``- shape: columns``), a left-to-right flow with arrows (``flow``) or a grid of boxes
+(``boxes``, the default); ``- caption:`` adds a line under it.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from coreforge.result import Result
+from designforge.assets import asset_dir
+from designforge.themes import theme_dir
+
+from . import script as scriptmd
+
+WIDTH, HEIGHT, FPS = 1920, 1080, 30  # MF-DEC-007
+LEAD = 0.35  # seconds a scene appears before its first word
+ENTER = 0.6  # seconds an element takes to come in
+FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
+LAYOUTS = ("title", "statement", "list", "diagram", "closing")
+SHAPES = ("boxes", "columns", "flow")
+
+
+@dataclass
+class Item:
+    label: str
+    detail: str = ""
+    cue: str = ""
+    highlight: bool = False
+    at: float = 0.0  # film time at which the item appears
+
+
+@dataclass
+class Book:
+    title: str
+    summary: str
+    site: str
+
+
+def parse_items(screen: str) -> list[Item]:
+    """``a | *b: detail @cue`` -> items."""
+    items = []
+    for raw in screen.split("|"):
+        text = raw.strip()
+        if not text:
+            continue
+        cue = ""
+        if " @" in text:
+            text, _, cue = text.rpartition(" @")
+        highlight = text.startswith("*")
+        text = text.lstrip("*").strip()
+        label, _, detail = text.partition(":")
+        items.append(Item(label.strip(), detail.strip(), cue.strip(), highlight))
+    return items
+
+
+def read_book(path: Path) -> Book:
+    """Title, catalog summary and reading-site address from ``book.yaml`` (plain ``key: "value"`` lines)."""
+    values: dict[str, str] = {}
+    section = ""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^(\s*)([a-z_]+):\s*(.*)$", line)
+        if not match or line.lstrip().startswith("#"):
+            continue
+        indent, key, value = match.groups()
+        if not indent:
+            section = key
+        value = value.strip().strip('"').strip("'")
+        if value:
+            values[f"{section}.{key}" if indent else key] = value
+    repository = values.get("repository.url", "")
+    owner_repo = re.match(r"https://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$", repository)
+    site = f"https://{owner_repo.group(1)}.github.io/{owner_repo.group(2)}/" if owner_repo else repository
+    return Book(values.get("title", ""), values.get("catalog.summary", ""), site)
+
+
+def cue_time(text: str, sentences: list[dict[str, Any]], word: str) -> float | None:
+    """Film time at which ``word`` is spoken in a scene, from its sentences' times."""
+    if not word:
+        return None
+    for sentence in sentences:
+        found = re.search(r"\b" + re.escape(word), sentence["text"], flags=re.IGNORECASE)
+        if found:
+            share = found.start() / max(len(sentence["text"]), 1)
+            return float(sentence["start"] + (sentence["end"] - sentence["start"]) * share)
+    return None
+
+
+def time_items(items: list[Item], scene: dict[str, Any], text: str) -> None:
+    """Give each item the time its cue is spoken; items without a spoken cue are spread evenly."""
+    start, end = float(scene["start"]), float(scene["end"])
+    for index, item in enumerate(items):
+        words = item.cue or (item.label.split() or [""])[0]
+        at = cue_time(text, scene["sentences"], words)
+        if at is None:
+            at = start + (end - start) * 0.8 * index / max(len(items), 1)
+        item.at = at
+    # Never earlier than the previous item, so items appear in reading order.
+    for previous, item in zip(items, items[1:], strict=False):
+        item.at = max(item.at, previous.at)
+
+
+def _tokens() -> dict[str, str]:
+    tokens = json.loads((theme_dir() / "tokens.json").read_text(encoding="utf-8"))
+    return {name: value["light"] for name, value in tokens["color"].items()}
+
+
+def _enter(at: float, kind: str = "rise") -> str:
+    return f'style="animation: {kind} {ENTER}s cubic-bezier(.2,.7,.2,1) {at:.2f}s both"'
+
+
+def _item_html(item: Item, kind: str, extra: str = "") -> str:
+    classes = f"item {kind}{' hl' if item.highlight else ''}{extra}"
+    detail = f'<div class="detail">{html.escape(item.detail)}</div>' if item.detail else ""
+    return f'<div class="{classes}" {_enter(item.at)}><div class="label">{html.escape(item.label)}</div>{detail}</div>'
+
+
+def scene_html(scene: scriptmd.Scene, timing: dict[str, Any], book: Book, start: float, end: float) -> str:
+    layout = scene.fields.get("layout", "list")
+    if layout not in LAYOUTS:
+        raise ValueError(f"scene {scene.number}: unknown layout {layout!r}; use one of {', '.join(LAYOUTS)}")
+    items = parse_items(scene.fields.get("screen", ""))
+    time_items(items, timing, scene.text)
+    # HyperFrames runs a clip's CSS animations on the clip's own clock, which starts at ``start``.
+    for item in items:
+        item.at = max(item.at - start, LEAD)
+    first = LEAD
+    body: list[str] = []
+    if layout == "title":
+        body += [
+            f'<div class="kicker" {_enter(first)}>The Architecture Handbooks</div>',
+            f"<h1 {_enter(first + 0.15)}>{html.escape(book.title)}</h1>",
+            f'<div class="rule" {_enter(first + 0.35, "grow")}></div>',
+            f'<p class="summary" {_enter(first + 0.5)}>{html.escape(book.summary)}</p>',
+        ]
+    elif layout == "closing":
+        body += [
+            f"<h1 {_enter(first)}>{html.escape(book.title)}</h1>",
+            f'<p class="url" {_enter(first + 0.3)}>{html.escape(book.site)}</p>',
+            f'<div class="row companions">{"".join(_item_html(i, "tag") for i in items)}</div>',
+            f'<p class="note" {_enter(first + 0.6)}>Narrated with a voice generated by artificial intelligence '
+            "from the author's own.</p>",
+        ]
+    else:
+        body.append(f'<div class="kicker" {_enter(first)}>{scene.number:02d} · {html.escape(scene.title)}</div>')
+        if layout == "statement":
+            body.append(f'<div class="row statement">{"".join(_item_html(i, "word") for i in items)}</div>')
+        elif layout == "list":
+            short = all(not i.detail and len(i.label) <= 28 for i in items)
+            kind = "tag" if short else "card"
+            body.append(
+                f'<div class="{"row" if short else "grid"} list">{"".join(_item_html(i, kind) for i in items)}</div>'
+            )
+        else:
+            shape = scene.fields.get("shape", "boxes")
+            if shape not in SHAPES:
+                raise ValueError(f"scene {scene.number}: unknown shape {shape!r}; use one of {', '.join(SHAPES)}")
+            parts = []
+            for index, item in enumerate(items):
+                if shape == "flow" and index:
+                    parts.append(f'<div class="arrow" {_enter(item.at, "fade")}>→</div>')
+                parts.append(_item_html(item, "box", f" {shape}"))
+            columns = f' style="grid-template-columns: repeat({min(len(items), 4)}, 1fr)"' if shape == "boxes" else ""
+            body.append(f'<div class="diagram {shape}"{columns}>{"".join(parts)}</div>')
+        caption = scene.fields.get("caption", "")
+        if caption:
+            last = max([i.at for i in items] + [first]) + 0.3
+            body.append(f'<p class="caption" {_enter(last)}>{html.escape(caption)}</p>')
+    return (
+        f'<section id="scene-{scene.number:02d}" class="clip scene {layout}" data-start="{start:.3f}" '
+        f'data-duration="{end - start:.3f}" data-track-index="0">{"".join(body)}</section>'
+    )
+
+
+def stylesheet(color: dict[str, str]) -> str:
+    return f"""
+@font-face {{ font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; }}
+@font-face {{ font-family: Inter; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 600; }}
+@font-face {{ font-family: Inter; src: url(fonts/Inter-Bold.woff2) format("woff2"); font-weight: 700; }}
+* {{ margin: 0; padding: 0; box-sizing: border-box; }}
+html, body {{ width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; background: {color["canvas"]}; }}
+#root {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; font-family: Inter, sans-serif;
+  color: {color["text"]}; background: {color["canvas"]}; }}
+#root::before {{ content: ""; position: absolute; inset: 0 0 auto 0; height: 14px; background: {color["accent_solid"]}; }}
+.footer {{ position: absolute; left: 160px; right: 160px; bottom: 56px; display: flex; justify-content: space-between;
+  font-size: 24px; color: {color["muted"]}; border-top: 2px solid {color["border"]}; padding-top: 18px; }}
+.scene {{ position: absolute; left: 160px; top: 120px; width: 1600px; height: 780px; display: flex;
+  flex-direction: column; justify-content: center; gap: 40px; }}
+.kicker {{ font-size: 30px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: {color["accent"]}; }}
+h1 {{ font-size: 112px; font-weight: 700; line-height: 1.04; letter-spacing: -.025em; color: {color["heading"]}; }}
+.rule {{ width: 240px; height: 10px; border-radius: 5px; background: {color["accent_solid"]}; transform-origin: left; }}
+.summary {{ font-size: 42px; line-height: 1.38; color: {color["muted"]}; max-width: 1420px; }}
+.url {{ font-size: 46px; font-weight: 600; color: {color["accent"]}; }}
+.note {{ font-size: 26px; color: {color["muted"]}; }}
+.caption {{ font-size: 34px; color: {color["muted"]}; }}
+.row {{ display: flex; flex-wrap: wrap; gap: 24px 28px; align-items: center; }}
+.grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 24px; }}
+.item {{ border-radius: 16px; }}
+.label {{ font-weight: 700; }}
+.detail {{ margin-top: 10px; font-size: 28px; line-height: 1.35; font-weight: 400; color: {color["muted"]}; }}
+.word {{ font-size: 84px; font-weight: 700; color: {color["heading"]}; padding-right: 36px; }}
+.tag {{ font-size: 40px; padding: 18px 34px; background: {color["surface"]}; border: 2px solid {color["border"]}; border-radius: 999px; }}
+.card {{ font-size: 38px; padding: 30px 36px; background: {color["surface"]}; border: 2px solid {color["border"]};
+  border-left: 10px solid {color["accent_solid"]}; }}
+.diagram {{ display: flex; gap: 28px; align-items: stretch; }}
+.diagram.boxes {{ display: grid; gap: 28px; }}
+.diagram.flow {{ align-items: center; }}
+.box {{ flex: 1; font-size: 38px; padding: 36px 34px; background: {color["surface"]}; border: 2px solid {color["border"]}; }}
+.box.columns {{ min-height: 360px; }}
+.box.columns .label {{ font-size: 44px; }}
+.box.columns .detail {{ font-size: 32px; }}
+.box.boxes {{ min-height: 180px; }}
+.arrow {{ font-size: 64px; font-weight: 700; color: {color["accent"]}; }}
+.hl {{ background: {color["accent_solid"]}; border-color: {color["accent_solid"]}; color: {color["on_solid"]}; }}
+.hl .detail {{ color: {color["on_solid"]}; opacity: .9; }}
+.word.hl {{ background: none; color: {color["accent"]}; }}
+@keyframes rise {{ from {{ opacity: 0; transform: translateY(28px); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes fade {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+@keyframes grow {{ from {{ opacity: 0; transform: scaleX(0); }} to {{ opacity: 1; transform: none; }} }}
+"""
+
+
+def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> dict[str, Any]:
+    """Write the HyperFrames project to ``out`` and return a summary (scenes, seconds)."""
+    script = scriptmd.parse(script_path.read_text(encoding="utf-8"))
+    timings = json.loads((narration / "timings.json").read_text(encoding="utf-8"))
+    by_number = {scene["scene"]: scene for scene in timings["scenes"]}
+    missing = [scene.number for scene in script.scenes if scene.number not in by_number]
+    if missing:
+        raise ValueError(f"timings.json has no times for scenes {missing}: narrate the script again")
+    book = read_book(book_path)
+    total = round(float(timings["seconds"]) + 1.0, 3)  # one quiet second at the end
+
+    sections = []
+    for index, scene in enumerate(script.scenes):
+        timing = by_number[scene.number]
+        start = 0.0 if index == 0 else max(float(timing["start"]) - LEAD, 0.0)
+        following = script.scenes[index + 1].number if index + 1 < len(script.scenes) else None
+        end = total if following is None else max(float(by_number[following]["start"]) - LEAD, start + 0.5)
+        sections.append(scene_html(scene, timing, book, start, end))
+
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "fonts").mkdir(exist_ok=True)
+    for name in FONTS:
+        (out / "fonts" / name).write_bytes(asset_dir("fonts/inter").joinpath(name).read_bytes())
+    shutil.copyfile(narration / "narration.wav", out / "narration.wav")
+    footer = (
+        f'<div class="footer clip" data-start="0" data-duration="{total}" data-track-index="1">'
+        f"<span>{html.escape(book.title)}</span><span>{html.escape(book.site)}</span></div>"
+    )
+    page = f"""<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width={WIDTH}, height={HEIGHT}">
+<title>{html.escape(book.title)}: {html.escape(script.meta.get("kind", "video"))}</title>
+<style>{stylesheet(_tokens())}</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="{WIDTH}" data-height="{HEIGHT}">
+{chr(10).join(sections)}
+{footer}
+<audio id="narration" class="clip" src="narration.wav" data-start="0" data-duration="{timings["seconds"]}" data-track-index="2"></audio>
+</div></body></html>
+"""
+    (out / "index.html").write_text(page, encoding="utf-8")
+    (out / "package.json").write_text(
+        json.dumps({"name": "mediaforge-video", "private": True}) + "\n", encoding="utf-8"
+    )
+    return {"scenes": len(sections), "seconds": total, "fps": FPS, "out": str(out)}
+
+
+def compose_command(book: Path, kind: str, narration: Path, out: Path) -> Result:
+    """``mediaforge compose``: the HyperFrames project of one book video, as a forge result."""
+    result = Result(command="compose", product="mediaforge")
+    script_path = book / "video" / kind / "script.md"
+    for path in (script_path, book / "book.yaml", narration / "timings.json", narration / "narration.wav"):
+        if not path.is_file():
+            result.add("missing-input", f"{path} not found", file=str(path))
+    if result.problems:
+        return result
+    script = scriptmd.parse(script_path.read_text(encoding="utf-8"))
+    if script.meta.get("status") != "approved":
+        result.add("script-not-approved", f"{script_path} is not approved", file=str(script_path))
+        return result
+    try:
+        result.data.update(compose(script_path, book / "book.yaml", narration, out))
+    except ValueError as exc:
+        result.add("bad-script", str(exc), file=str(script_path))
+        return result
+    result.artifacts.append(str(out / "index.html"))
+    return result

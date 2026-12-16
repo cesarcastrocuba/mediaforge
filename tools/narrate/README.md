@@ -6,13 +6,13 @@ recordings repository. Nothing it generates is committed (`MF-DEC-005`).
 
 | File | Role |
 | --- | --- |
-| `scriptmd.py` | Reads `video/<kind>/script.md` (front matter, scenes, spoken text) and writes WebVTT (standard library) |
 | `narrate.py` | Generates takes of whole sentences, trims, levels and fades them, joins scenes; writes audio, timings, captions, metrics |
 | `check.py` | Transcribes each scene with faster-whisper (`small.en`) and lists scenes above 5 % word error rate |
 | `podcast.py` | Exports `narration.mp3` for podcasts with FFmpeg: a gentle speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP, mono 96 kbit/s, ID3 title (standard library) |
 | `run.ps1` | Does it all on Windows for one or more books |
 
-The environments use the blind test's exact pins (`../voice-blindtest/requirements-*.txt`).
+The script reader is `mediaforge.script` from this checkout (standard library). The environments
+use the blind test's exact pins (`../voice-blindtest/requirements-*.txt`).
 
 ## Run (Windows, NVIDIA GPU)
 

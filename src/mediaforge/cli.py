@@ -15,6 +15,7 @@ from pathlib import Path
 from coreforge.result import EXIT_ERROR, Result, exit_code, render_text
 
 from . import __version__
+from .compose import compose_command
 from .doctor import doctor
 from .release import release
 from .status import status
@@ -45,6 +46,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--offline", action="store_true", help="do not ask the remotes for newer releases")
     _common(sub)
 
+    sub = commands.add_parser(
+        "compose", help="write the HyperFrames project of a book video from its script and narration"
+    )
+    sub.add_argument("book", help="the book repository (book.yaml, video/<kind>/script.md)")
+    sub.add_argument("--kind", default="trailer", help="the video under video/ (default: trailer)")
+    sub.add_argument("--narration", required=True, help="the narration folder (timings.json, narration.wav)")
+    sub.add_argument("--out", required=True, help="the project folder to write (index.html, fonts, audio)")
+    _common(sub)
+
     sub = commands.add_parser("release", help="is this commit ready to tag vX.Y.Z, and what are its notes?")
     sub.add_argument("version", help="the version to release, such as 0.1.0")
     sub.add_argument("--root", default=".", help="repository root (default: the current directory)")
@@ -58,6 +68,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "doctor":
             result = doctor()
+        elif args.command == "compose":
+            result = compose_command(Path(args.book), args.kind, Path(args.narration), Path(args.out))
         elif args.command == "status":
             result = status(Path(args.root), offline=args.offline)
         else:

@@ -25,12 +25,16 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import sys
 import time
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-import scriptmd
+# The script reader is the package's (standard library only), imported from the checkout because
+# this tool runs in the voice environment, where MediaForge itself is not installed.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from mediaforge import script as scriptmd  # noqa: E402
 
 TAKE_CHARS = 220  # sentences are grouped into takes of up to this many characters
 PAUSE = {".": 0.42, "?": 0.50, "!": 0.45}  # seconds of silence after a take, by its last mark

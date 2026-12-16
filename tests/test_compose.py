@@ -1,0 +1,115 @@
+"""`mediaforge compose` turns a script and its narration into a HyperFrames page."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from mediaforge import cli
+from mediaforge.compose import Item, parse_items, read_book, time_items
+
+SCRIPT = """---
+book: example-handbook
+kind: trailer
+status: approved
+---
+
+## 1. Title
+
+- layout: title
+
+A first sentence.
+
+## 2. Parts
+
+- layout: diagram
+- shape: flow
+- screen: Requirement | *Decision: recorded @record | Review
+- caption: Every chapter ends with a checklist.
+
+Start with a requirement. Then record the decision and review it.
+"""
+
+BOOK = """title: "Example Handbook"
+catalog:
+  summary: "A practical handbook."
+repository:
+  url: "https://github.com/someone/handbook-example"
+"""
+
+
+def _inputs(tmp_path: Path, script: str = SCRIPT) -> tuple[Path, Path]:
+    book = tmp_path / "book"
+    (book / "video" / "trailer").mkdir(parents=True)
+    (book / "video" / "trailer" / "script.md").write_text(script, encoding="utf-8")
+    (book / "book.yaml").write_text(BOOK, encoding="utf-8")
+    narration = tmp_path / "narration"
+    narration.mkdir()
+    (narration / "narration.wav").write_bytes(b"RIFF")
+    sentences = [
+        {"text": "Start with a requirement.", "start": 3.0, "end": 5.0},
+        {"text": "Then record the decision and review it.", "start": 5.4, "end": 9.0},
+    ]
+    timings = {
+        "seconds": 9.0,
+        "scenes": [
+            {"scene": 1, "start": 0.0, "end": 2.0, "sentences": [{"text": "A first sentence.", "start": 0, "end": 2}]},
+            {"scene": 2, "start": 3.0, "end": 9.0, "sentences": sentences},
+        ],
+    }
+    (narration / "timings.json").write_text(json.dumps(timings), encoding="utf-8")
+    return book, narration
+
+
+def test_parse_items_reads_highlight_detail_and_cue():
+    items = parse_items("Requirement | *Decision: recorded @record | Review")
+    assert items == [
+        Item("Requirement"),
+        Item("Decision", "recorded", "record", True),
+        Item("Review"),
+    ]
+
+
+def test_read_book_finds_title_summary_and_site(tmp_path: Path):
+    path = tmp_path / "book.yaml"
+    path.write_text(BOOK, encoding="utf-8")
+    book = read_book(path)
+    assert (book.title, book.summary) == ("Example Handbook", "A practical handbook.")
+    assert book.site == "https://someone.github.io/handbook-example/"
+
+
+def test_items_appear_when_their_cue_is_spoken_and_in_order():
+    items = parse_items("Requirement | Decision @record | Review | Unspoken")
+    scene = {
+        "start": 3.0,
+        "end": 9.0,
+        "sentences": [
+            {"text": "Start with a requirement.", "start": 3.0, "end": 5.0},
+            {"text": "Then record the decision and review it.", "start": 5.4, "end": 9.0},
+        ],
+    }
+    time_items(items, scene, "")
+    assert 4.0 < items[0].at < 5.0  # "requirement" late in the first sentence
+    assert 5.4 < items[1].at < items[2].at < 9.0
+    assert items[3].at >= items[2].at
+
+
+def test_compose_writes_a_page_with_scenes_audio_and_fonts(tmp_path: Path):
+    book, narration = _inputs(tmp_path)
+    out = tmp_path / "project"
+    assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(out), "--json"]) == 0
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert page.count('class="clip scene') == 2
+    assert 'data-composition-id="main"' in page and 'src="narration.wav"' in page
+    assert "Example Handbook" in page and "https://someone.github.io/handbook-example/" in page
+    assert 'class="item box hl flow"' in page and "Every chapter ends with a checklist." in page
+    assert "gsap" not in page.lower()
+    assert (out / "fonts" / "Inter-Bold.woff2").stat().st_size > 10_000
+    assert (out / "narration.wav").read_bytes() == b"RIFF"
+
+
+def test_compose_refuses_drafts_and_unknown_layouts(tmp_path: Path):
+    book, narration = _inputs(tmp_path, SCRIPT.replace("status: approved", "status: draft"))
+    assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(tmp_path / "a")]) == 1
+    book, narration = _inputs(tmp_path / "b", SCRIPT.replace("layout: diagram", "layout: poster"))
+    assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(tmp_path / "c")]) == 1
