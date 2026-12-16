@@ -44,6 +44,11 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge narrate`, `render` and `build` skip a narration or video whose inputs did not change
+  (`narration.key`, `video.key`: SHA-256 of what each depends on); `--force` makes it again.
+- `voice.model_revision`: `narrate.py --revision` loads the Chatterbox weights at that commit of the
+  model repository and records the commit used in `metrics.json`; `narrate` warns while it is
+  `main`.
 - `mediaforge build BOOK...`: narration, MP3 and video in one command (`--no-narrate` renders the
   narration already there). `mediaforge doctor` checks FFmpeg, Node.js 22.19+, npm, uv and an
   NVIDIA GPU (optional), the voice profile and the tools folder.

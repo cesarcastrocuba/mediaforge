@@ -40,6 +40,10 @@ def _books(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
 
 
+def _force(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--force", action="store_true", help="make it again even when its inputs did not change")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PRODUCT, description="Videos of the forges' books.")
     parser.add_argument("--version", action="version", version=f"{PRODUCT} {__version__}")
@@ -69,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--seed", type=int, help="the first take's seed (default: voice.seed)")
     sub.add_argument("--allow-draft", action="store_true", help="narrate a script that is not approved yet")
     sub.add_argument("--no-mp3", action="store_true", help="skip the podcast MP3")
+    _force(sub)
     _common(sub)
 
     sub = commands.add_parser("podcast", help="export the narration of books as podcast MP3s")
@@ -77,11 +82,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = commands.add_parser("render", help="render narrated books to MP4 with poster and captions")
     _books(sub)
+    _force(sub)
     _common(sub)
 
     sub = commands.add_parser("build", help="narrate (with the MP3) and render books in one go")
     _books(sub)
     sub.add_argument("--no-narrate", action="store_true", help="render the narration already there")
+    _force(sub)
     _common(sub)
 
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
@@ -144,14 +151,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.command == "narrate":
                 result = pipeline.narrate(
                     args.books, settings, root=root, kind=args.kind, scenes=args.scenes,
-                    allow_draft=args.allow_draft, mp3=not args.no_mp3,
+                    allow_draft=args.allow_draft, mp3=not args.no_mp3, force=args.force,
                 )  # fmt: skip
             elif args.command == "build":
-                result = pipeline.build(args.books, settings, root=root, kind=args.kind, narration=not args.no_narrate)
+                result = pipeline.build(
+                    args.books, settings, root=root, kind=args.kind, narration=not args.no_narrate, force=args.force
+                )
             elif args.command == "podcast":
                 result = pipeline.podcast(args.books, settings, root=root, kind=args.kind)
             else:
-                result = pipeline.render(args.books, settings, root=root, kind=args.kind)
+                result = pipeline.render(args.books, settings, root=root, kind=args.kind, force=args.force)
         elif args.command == "init":
             result = init_command(Path(args.root), force=args.force)
         elif args.command == "config":

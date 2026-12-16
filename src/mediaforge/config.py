@@ -32,6 +32,7 @@ class Voice:
     consent: str = ""  # whose voice it is and who allowed its use; required to narrate
     language: str = "en"
     seed: int = 1
+    model_revision: str = "main"  # the commit of the model weights; pin it so the voice cannot drift
 
 
 @dataclass(frozen=True)
@@ -192,7 +193,8 @@ def _toml_value(value: Any) -> str:
 TEMPLATE_NOTES = {
     "sources": "Where the book and DocForge repositories are: one folder holding them, or one repository.",
     "voice": "The voice profile. reference: your WAV recording (keep it out of public repositories).\n"
-    "# consent: who owns the voice and who allowed its use; MediaForge does not narrate without it.",
+    "# consent: who owns the voice and who allowed its use; MediaForge does not narrate without it.\n"
+    "# model_revision: the commit of the model weights (metrics.json records the one used); pin it.",
     "output": "Paths, picture and sound. Loudness in LUFS, true peak in dBTP.",
     "quality": "A scene whose word error rate passes max_wer is narrated again, up to attempts times.",
     "brand": "The DesignForge theme of the scenes.",

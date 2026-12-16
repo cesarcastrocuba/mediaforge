@@ -8,6 +8,10 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 
 `narrate`, `podcast` and `render` take book repositories as paths or as names under
 `sources.books`, and `--kind` (default `trailer`) and `--root` (the folder with `mediaforge.toml`).
+A narration or video is made again only when what it depends on changed: `narration.key` and
+`video.key` next to it hold a SHA-256 of the script, the reference recording, the voice and
+quality settings and the tool code (narration), or of the script, `book.yaml`, the narration, the
+`[output]` settings, the composer and the HyperFrames lock (video).
 
 | Command | What it answers | Built on |
 | --- | --- | --- |
@@ -16,10 +20,10 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 | `mediaforge init [--root DIR] [--force]` | Writes a commented `mediaforge.toml` with every setting at its default | `mediaforge.config` |
 | `mediaforge config [--root DIR]` | The settings in force and where each one comes from (default, user file, project file, environment, command line) | `mediaforge.config` |
 | `mediaforge compose BOOK --narration DIR --out DIR [--kind KIND]` | Writes the HyperFrames project of a book video, sized and timed by `[output]` | `mediaforge.compose` |
-| `mediaforge narrate BOOK... [--scenes N,M] [--seed N] [--allow-draft] [--no-mp3]` | Narrates each book's approved script with the voice profile, checks it with Whisper, narrates failing scenes again, exports the MP3 | `mediaforge.pipeline`, `tools/narrate` |
-| `mediaforge build BOOK... [--no-narrate]` | `narrate` then `render`; a book whose narration failed is not rendered | `mediaforge.pipeline` |
+| `mediaforge narrate BOOK... [--scenes N,M] [--seed N] [--allow-draft] [--no-mp3] [--force]` | Narrates each book's approved script with the voice profile, checks it with Whisper, narrates failing scenes again, exports the MP3 | `mediaforge.pipeline`, `tools/narrate` |
+| `mediaforge build BOOK... [--no-narrate] [--force]` | `narrate` then `render`; a book whose narration failed is not rendered | `mediaforge.pipeline` |
 | `mediaforge podcast BOOK...` | Exports each narration as a podcast MP3 with the AI-voice note | `tools/narrate/podcast.py` |
-| `mediaforge render BOOK...` | Composes and renders each narrated book: `video.mp4`, `poster.jpg`, `captions.vtt` | `mediaforge.compose`, HyperFrames, FFmpeg |
+| `mediaforge render BOOK... [--force]` | Composes and renders each narrated book: `video.mp4`, `poster.jpg`, `captions.vtt` | `mediaforge.compose`, HyperFrames, FFmpeg |
 | `mediaforge release X.Y.Z [--notes FILE]` | Is this commit ready to tag `vX.Y.Z`, and what are its notes? | `coreforge.release.release_check` |
 
 ## Problem codes
@@ -36,6 +40,8 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 | `no-voice`, `no-consent` | `config` | warning: `voice.reference` or `voice.consent` is not set |
 | `missing-input`, `script-not-approved`, `bad-script` | `compose` | error |
 | `bad-input`, `missing-tool`, `environment`, `narrate-failed` | `narrate` | error |
+| `unpinned-model` | `narrate` | warning: `voice.model_revision` is `main`, so a new upload of the model could change the voice |
+| `cached` | `narrate`, `render`, `build` | info: the inputs did not change, so the result was kept (`--force` makes it again) |
 | `retake`, `check-failed` | `narrate` | warning: scenes still above `quality.max_wer`, or the check wrote no report |
 | `missing-tool`, `missing-input`, `podcast-failed` | `podcast` | error |
 | `bad-input`, `missing-tool`, `install-failed`, `render-failed` and the `compose` codes | `render` | error |
