@@ -180,6 +180,14 @@ def check_video(item: pipeline.Video, settings: Settings, tools: Path, probe: Pr
         tags = probe.media(out / "narration.mp3").get("format", {}).get("tags", {})
         if disclosure not in tags.values():
             error("no-disclosure", "the MP3 comment does not carry publish.disclosure: run mediaforge podcast")
+    result.add(
+        "checked",
+        f"{name}/{item.folder}: files and sums, up to date, WER, {seconds:.1f} s, {integrated:.1f} LUFS "
+        f"and {peak:.1f} dBTP, {video.get('width')}x{video.get('height')}, order of scenes, words and "
+        "captions, AI-voice note",
+        Severity.INFO,
+        file=where,
+    )
 
 
 def validate(

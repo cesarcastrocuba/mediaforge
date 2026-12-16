@@ -32,7 +32,9 @@ class Voice:
     consent: str = ""  # whose voice it is and who allowed its use; required to narrate
     language: str = "en"
     seed: int = 1
-    model_revision: str = "main"  # the commit of the model weights; pin it so the voice cannot drift
+    # The commit of ResembleAI/chatterbox whose weights narrate, so a new upload cannot change the
+    # voice: the one of the Owner's approved narrations (metrics.json, 2026-12-16).
+    model_revision: str = "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18"
 
 
 @dataclass(frozen=True)

@@ -22,6 +22,13 @@ use semantic versioning.
 
 ### Fixed
 
+- Captions share a sentence's words evenly among cues and lines (at most two lines of 42
+  characters), so no cue or line is left with one word ("forgotten." alone for 0.7 s in the
+  Owner's first end-to-end run).
+- `voice.model_revision` defaults to `5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18`, the Chatterbox
+  weights of the Owner's approved narrations, instead of `main`.
+- `validate --verbose` says what it checked for each video; `podcast.py` says that the loudness it
+  prints is measured before normalization.
 - `mediaforge compose`: an `output.width` other than 1920 kept the 1920-pixel layout, so scenes
   overflowed the picture; the scenes are now zoomed to the output size.
 - `mediaforge compose`: an on-screen item appears when its own cue is spoken, even before the
