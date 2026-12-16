@@ -15,6 +15,11 @@ use semantic versioning.
 
 ### Added
 
+- `tools/narrate`: narrates an approved video script (`video/<kind>/script.md` in a book) with the
+  Owner's cloned voice (Chatterbox, `MF-DEC-010`) on the Owner's GPU: one take per sentence,
+  trimmed and joined with fixed pauses, `narration.wav`, per-scene files, `timings.json` and
+  WebVTT captions from the script text; faster-whisper checks each scene's word error rate and
+  lists scenes to retake (`--scenes N --seed M`). Reuses the blind test's pins and error rate.
 - `tools/voice-blindtest`: the cloned-voice blind test of `MF-DEC-003` for the Owner's Windows GPU
   (`MF-DEC-004`): Chatterbox Multilingual and Qwen3-TTS each in its own pinned environment, three
   trailer passages, random A/B labels, a scores sheet, faster-whisper word error rate, GPU time
