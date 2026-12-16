@@ -1,0 +1,84 @@
+"""The narration tool reads a video script's spoken text and times its captions."""
+
+from __future__ import annotations
+
+import ast
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+TOOL = Path(__file__).resolve().parents[1] / "tools" / "narrate"
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("scriptmd", TOOL / "scriptmd.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["scriptmd"] = module  # dataclasses look their module up
+    spec.loader.exec_module(module)
+    return module
+
+
+scriptmd = _load()
+
+SCRIPT = """---
+book: example-handbook
+kind: trailer
+status: approved
+---
+
+# Example Handbook: trailer
+
+Only the spoken text is narrated.
+
+## 1. Title
+
+- layout: title
+- visual: the title, in the book's
+  theme
+- source: `book.yaml`
+
+A first sentence. Does a question
+end one? Yes!
+
+## 2. Close
+
+- layout: closing
+
+The handbook is free to read online.
+"""
+
+
+def test_parse_reads_front_matter_fields_and_spoken_text():
+    script = scriptmd.parse(SCRIPT)
+    assert script.meta == {"book": "example-handbook", "kind": "trailer", "status": "approved"}
+    assert [scene.title for scene in script.scenes] == ["Title", "Close"]
+    first = script.scenes[0]
+    assert first.fields["visual"] == "the title, in the book's theme"
+    assert first.text == "A first sentence. Does a question end one? Yes!"
+    assert first.sentences() == ["A first sentence.", "Does a question end one?", "Yes!"]
+
+
+def test_parse_rejects_misnumbered_or_silent_scenes():
+    with pytest.raises(ValueError, match="numbered"):
+        scriptmd.parse(SCRIPT.replace("## 2. Close", "## 3. Close"))
+    with pytest.raises(ValueError, match="no spoken text"):
+        scriptmd.parse(SCRIPT.replace("The handbook is free to read online.", ""))
+
+
+def test_captions_split_long_sentences_into_two_line_cues_in_proportion():
+    text = "word " * 30
+    chunks = scriptmd.caption_chunks(text.strip())
+    assert all(len(line) <= scriptmd.CAPTION_LINE for chunk in chunks for line in chunk.split("\n"))
+    assert all(chunk.count("\n") <= 1 for chunk in chunks)
+    vtt = scriptmd.webvtt([(0.0, 2.0, "Short one."), (2.3, 3661.5, text.strip())])
+    assert vtt.startswith("WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nShort one.\n")
+    assert vtt.rstrip().endswith("word word")
+    assert "--> 01:01:01.500\n" in vtt
+
+
+def test_the_gpu_scripts_parse():
+    for name in ("narrate.py", "check.py"):
+        ast.parse((TOOL / name).read_text(encoding="utf-8"))
