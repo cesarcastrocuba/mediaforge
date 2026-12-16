@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from mediaforge import cli
-from mediaforge.compose import Item, parse_items, read_book, time_items
+from mediaforge.compose import INTRO, Item, parse_items, read_book, time_items
 
 SCRIPT = """---
 book: example-handbook
@@ -106,6 +106,17 @@ def test_compose_writes_a_page_with_scenes_audio_and_fonts(tmp_path: Path):
     assert "gsap" not in page.lower()
     assert (out / "fonts" / "Inter-Bold.woff2").stat().st_size > 10_000
     assert (out / "narration.wav").read_bytes() == b"RIFF"
+
+
+def test_compose_starts_the_narration_after_a_short_intro(tmp_path: Path):
+    book, narration = _inputs(tmp_path)
+    out = tmp_path / "project"
+    assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(out)]) == 0
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert f'src="narration.wav" data-start="{INTRO}"' in page
+    assert f'data-composition-id="main" data-start="0" data-duration="{round(INTRO + 9.0 + 1.0, 3)}"' in page
+    captions = (out / "captions.vtt").read_text(encoding="utf-8")
+    assert "00:00:01.200 --> " in captions  # the first sentence starts after the intro
 
 
 def test_compose_refuses_drafts_and_unknown_layouts(tmp_path: Path):

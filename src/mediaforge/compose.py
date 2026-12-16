@@ -36,6 +36,8 @@ from . import script as scriptmd
 
 WIDTH, HEIGHT, FPS = 1920, 1080, 30  # MF-DEC-007
 LEAD = 0.35  # seconds a scene appears before its first word
+INTRO = 1.2  # seconds of the title on screen before the narration starts
+OUTRO = 1.0  # quiet seconds at the end
 ENTER = 0.6  # seconds an element takes to come in
 FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
 LAYOUTS = ("title", "statement", "list", "diagram", "closing")
@@ -241,16 +243,29 @@ h1 {{ font-size: 112px; font-weight: 700; line-height: 1.04; letter-spacing: -.0
 """
 
 
+def shift(timings: dict[str, Any], offset: float) -> dict[str, Any]:
+    """The narration timings moved ``offset`` seconds later on the film's clock."""
+    scenes = []
+    for scene in timings["scenes"]:
+        sentences = [
+            {**sentence, "start": sentence["start"] + offset, "end": sentence["end"] + offset}
+            for sentence in scene["sentences"]
+        ]
+        scenes.append({**scene, "start": scene["start"] + offset, "end": scene["end"] + offset, "sentences": sentences})
+    return {**timings, "scenes": scenes}
+
+
 def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> dict[str, Any]:
     """Write the HyperFrames project to ``out`` and return a summary (scenes, seconds)."""
     script = scriptmd.parse(script_path.read_text(encoding="utf-8"))
-    timings = json.loads((narration / "timings.json").read_text(encoding="utf-8"))
+    spoken = json.loads((narration / "timings.json").read_text(encoding="utf-8"))
+    timings = shift(spoken, INTRO)
     by_number = {scene["scene"]: scene for scene in timings["scenes"]}
     missing = [scene.number for scene in script.scenes if scene.number not in by_number]
     if missing:
         raise ValueError(f"timings.json has no times for scenes {missing}: narrate the script again")
     book = read_book(book_path)
-    total = round(float(timings["seconds"]) + 1.0, 3)  # one quiet second at the end
+    total = round(INTRO + float(spoken["seconds"]) + OUTRO, 3)
 
     sections = []
     for index, scene in enumerate(script.scenes):
@@ -265,6 +280,9 @@ def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> d
     for name in FONTS:
         (out / "fonts" / name).write_bytes(asset_dir("fonts/inter").joinpath(name).read_bytes())
     shutil.copyfile(narration / "narration.wav", out / "narration.wav")
+    # Captions on the film's clock, so they stay in sync with the delayed narration.
+    sentences = [(s["start"], s["end"], s["text"]) for scene in timings["scenes"] for s in scene["sentences"]]
+    (out / "captions.vtt").write_text(scriptmd.webvtt(sentences), encoding="utf-8")
     footer = (
         f'<div class="footer clip" data-start="0" data-duration="{total}" data-track-index="1">'
         f"<span>{html.escape(book.title)}</span><span>{html.escape(book.site)}</span></div>"
@@ -276,7 +294,7 @@ def compose(script_path: Path, book_path: Path, narration: Path, out: Path) -> d
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="{WIDTH}" data-height="{HEIGHT}">
 {chr(10).join(sections)}
 {footer}
-<audio id="narration" class="clip" src="narration.wav" data-start="0" data-duration="{timings["seconds"]}" data-track-index="2"></audio>
+<audio id="narration" class="clip" src="narration.wav" data-start="{INTRO}" data-duration="{spoken["seconds"]}" data-track-index="2"></audio>
 </div></body></html>
 """
     (out / "index.html").write_text(page, encoding="utf-8")

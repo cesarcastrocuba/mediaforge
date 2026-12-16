@@ -7,6 +7,9 @@ use semantic versioning.
 
 ### Fixed
 
+- `mediaforge compose`: the narration starts after 1.2 s of title instead of on the first frame,
+  and the project carries `captions.vtt` moved to the video's clock; `tools/render` uses those
+  captions and deletes the intermediate `render.mp4`.
 - `tools/narrate`: a take far shorter or longer than its text (0.035 to 0.16 s per character) is
   generated again with another seed, up to three attempts; on the Owner's run one two-sentence take
   came out as 0.12 s of audio.

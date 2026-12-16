@@ -24,8 +24,8 @@ powershell -ExecutionPolicy Bypass -File run.ps1
 ```
 
 Output per book in `out\<book>\`: `video.mp4` (1920x1080, 30 fps, H.264 and AAC, loudness
-normalized to -16 LUFS and -1.5 dBTP), `poster.jpg`, `captions.vtt` and the HyperFrames
-`project\` it came from. Nothing here is committed.
+normalized to -16 LUFS and -1.5 dBTP; the title shows for 1.2 s before the narration starts),
+`poster.jpg`, `captions.vtt` (on the video's clock) and the HyperFrames `project\` it came from. Nothing here is committed.
 
 ## On-screen text
 
