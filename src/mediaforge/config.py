@@ -69,9 +69,14 @@ class Brand:
 @dataclass(frozen=True)
 class Publish:
     repository: str = ""  # owner/name of the release; empty: the book's own repository
+    release: str = "latest"  # the release tag the files go to; latest: the book's latest edition
     disclosure: str = DISCLOSURE  # always shown (MF-DEC-008, MF-DEC-013)
     youtube_channel: str = ""
-    podcast_feed: str = ""
+    podcast_feed: str = "podcast/{language}.xml"  # the feed's path in the book repository
+    author: str = ""  # the podcast's author; empty: the book's author is not guessed, the feed says so
+    owner_email: str = ""  # shown in the feed for Apple Podcasts; empty: left out
+    podcast_image: str = ""  # https URL of a square 1400 to 3000 px cover; empty: left out
+    podcast_category: str = "Technology"
 
 
 @dataclass(frozen=True)
@@ -201,7 +206,8 @@ TEMPLATE_NOTES = {
     "quality": "A scene whose word error rate passes max_wer is narrated again, up to attempts times;\n"
     "# validate fails a video further than duration_tolerance from its target_seconds.",
     "brand": "The DesignForge theme of the scenes, and the series named above the title.",
-    "publish": "Where publish uploads, and the AI-voice note shown with every video (cannot be empty).",
+    "publish": "Where publish uploads (the book's GitHub release), the AI-voice note shown with every video\n"
+    "# (cannot be empty) and the podcast feed (MF-DEC-011). Public values: they appear in the feed.",
 }
 
 

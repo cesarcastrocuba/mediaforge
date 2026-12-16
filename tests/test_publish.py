@@ -1,0 +1,125 @@
+"""`mediaforge publish`: release assets, media.lock.json, podcast feed (MF-DEC-008, 011, 012)."""
+
+from __future__ import annotations
+
+import json
+import xml.etree.ElementTree as ET
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from test_pipeline import _settings
+from test_validate import FakeProbe, built  # noqa: F401  (the fixture)
+
+from mediaforge import cli, media, publish
+from mediaforge.config import Publish, Settings
+
+NOW = datetime(2026, 12, 20, 10, 0, tzinfo=UTC)
+
+
+class FakeGh:
+    def __init__(self, fail: str = "") -> None:
+        self.calls: list[list[str]] = []
+        self.fail = fail
+
+    def __call__(self, args: Sequence[str]) -> tuple[int, str]:
+        self.calls.append(list(args))
+        if self.fail and self.fail in args:
+            return 1, f"{self.fail} failed"
+        if args[:2] == ["release", "view"]:
+            return 0, json.dumps({"tagName": "v6.1.4"})
+        return 0, ""
+
+
+def _with(root: Path, **publish_values: str) -> Settings:
+    settings = _settings(root)
+    return Settings(
+        sources=settings.sources, voice=settings.voice, output=settings.output, publish=Publish(**publish_values)
+    )
+
+
+def test_without_yes_nothing_is_uploaded(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    fake = FakeGh()
+    result = publish.publish(["example"], _settings(root), root=root, run=fake, probe=FakeProbe())
+    assert "dry-run" in [p.code for p in result.problems]
+    assert not any(c[:2] == ["release", "upload"] for c in fake.calls)
+    assert not (root / "books" / "handbook-example-architecture" / media.FILE).exists()
+
+
+def test_publish_uploads_and_writes_the_index_feed_and_description(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, out = built
+    fake = FakeGh()
+    settings = _with(root, author="The Author", podcast_image="https://example.org/cover.png")
+    result = publish.publish(["example"], settings, root=root, yes=True, run=fake, probe=FakeProbe(), now=NOW)
+    assert [p.code for p in result.problems if p.severity.value != "info"] == ["no-commit"]
+    upload = next(c for c in fake.calls if c[:2] == ["release", "upload"])
+    assert upload[2] == "v6.1.4" and upload[-3:] == ["--repo", "someone/handbook-example", "--clobber"]
+    assert sorted(Path(p).name for p in upload[3:-3]) == [
+        "en-overview.jpg",
+        "en-overview.mp3",
+        "en-overview.mp4",
+        "en-overview.vtt",
+    ]
+    repo = root / "books" / "handbook-example-architecture"
+    lock = media.read(repo / media.FILE)
+    assert media.problems(lock) == []
+    video = lock["videos"][0]
+    assert video["id"] == "en/overview" and video["subject"] == {"kind": "overview"}
+    assert (
+        video["files"]["mp4"] == "https://github.com/someone/handbook-example/releases/download/v6.1.4/en-overview.mp4"
+    )
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert video["sha256"]["mp4"] == manifest["files"]["video.mp4"]
+    rss = ET.fromstring((repo / "podcast" / "en.xml").read_text())
+    item = rss.find("channel/item")
+    assert item is not None and item.find("enclosure").get("url").endswith("en-overview.mp3")  # type: ignore[union-attr]
+    assert "Narrated with a voice generated" in (out / "youtube.txt").read_text()
+
+
+def test_publish_stops_on_an_invalid_video_or_a_failed_upload(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    bad = publish.publish(["example"], _settings(root), root=root, yes=True, run=FakeGh(), probe=FakeProbe(lufs=-25.0))
+    assert bad.problems[-1].code == "not-valid"
+    failed = publish.publish(
+        ["example"], _settings(root), root=root, yes=True, run=FakeGh(fail="upload"), probe=FakeProbe()
+    )
+    assert "upload-failed" in [p.code for p in failed.problems]
+    norel = publish.publish(
+        ["example"], _settings(root), root=root, yes=True, run=FakeGh(fail="view"), probe=FakeProbe()
+    )
+    assert "no-release" in [p.code for p in norel.problems]
+
+
+def test_the_feed_lists_only_episodes_of_its_language() -> None:
+    lock = {
+        "videos": [
+            {
+                "id": "en/overview",
+                "language": "en",
+                "title": "A & B",
+                "seconds": 61.6,
+                "files": {"mp3": "https://x/a.mp3"},
+            },
+            {"id": "es/overview", "language": "es", "title": "C", "seconds": 60, "files": {"mp3": "https://x/c.mp3"}},
+            {"id": "en/ch01", "language": "en", "title": "D", "seconds": 60, "files": {"mp4": "https://x/d.mp4"}},
+        ]
+    }
+    book = publish.Book("Book", "Summary", "https://site/", "o/r")
+    text = publish.feed(lock, book, Settings(), "en", NOW)
+    rss = ET.fromstring(text)
+    titles = [t.text for t in rss.iter("title")]
+    assert titles == ["Book", "A & B"]
+    assert rss.find("channel/item/{http://www.itunes.com/dtds/podcast-1.0.dtd}duration").text == "62"  # type: ignore[union-attr]
+
+
+def test_gh_missing_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(publish.shutil, "which", lambda name: None)
+    assert publish.gh(["release", "view"])[0] == 127
+
+
+def test_cli_publish_dry_run(built: tuple[Path, Path], capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
+    root, _ = built
+    code = cli.main(["publish", "nothing", "--root", str(root), "--json"])
+    assert code == 1 and json.loads(capsys.readouterr().out)["command"] == "publish"

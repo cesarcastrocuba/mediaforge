@@ -27,6 +27,7 @@ uv run mediaforge narrate solutions   # narrate a book with your voice profile, 
 uv run mediaforge render solutions    # video.mp4, poster.jpg and captions.vtt
 uv run mediaforge build solutions     # both in one go
 uv run mediaforge validate solutions  # is it fit to publish?
+uv run mediaforge publish solutions   # what would be uploaded; --yes uploads it
 ```
 
 Every command prints text or, with `--json`, one `coreforge.result/v1` document, and exits `0`

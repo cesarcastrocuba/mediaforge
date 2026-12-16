@@ -56,6 +56,12 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge publish BOOK... [--yes]` (MF-DEC-008, MF-DEC-011, MF-DEC-012): validates, uploads the
+  MP4, poster, captions and MP3 as `<language>-<video>` assets of the book's GitHub release with the
+  GitHub CLI, writes the video's entry in the book's `media.lock.json` (with sizes and publication
+  time), the language's podcast feed and a YouTube description. Without `--yes` nothing is
+  uploaded. New `[publish]` settings: `release`, `author`, `owner_email`, `podcast_image`,
+  `podcast_category`; `podcast_feed` is the feed's path in the book repository.
 - `tools/render/smoke.py`: a whole video without voice or GPU (synthetic narration, HyperFrames
   render, `validate`); CI runs it on Linux, and the unit tests on Windows and macOS too.
 - `mediaforge validate BOOK...` (MF-DEC-007): files and their SHA-256 in `manifest.json` (which

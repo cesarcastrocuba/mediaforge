@@ -24,6 +24,8 @@ files stay in the repository's GitHub release (`MF-DEC-008`).
       },
       "sha256": {"mp4": "…", "poster": "…", "vtt": "…", "mp3": "…"},
       "script_commit": "40-character commit of video/overview/script.md",
+      "bytes": {"mp4": 5242880, "poster": 120000, "vtt": 9000, "mp3": 1400000},
+      "published": "2026-12-20T10:00:00+00:00",
       "youtube": "https://www.youtube.com/watch?v=…"
     }
   ]
@@ -38,7 +40,17 @@ files stay in the repository's GitHub release (`MF-DEC-008`).
 | `files` | `https` release URLs of `mp4`, `poster`, `vtt` and `mp3`; a video has at least an MP4 or an MP3 |
 | `sha256` | The SHA-256 of each file listed |
 | `script_commit` | The commit of the approved script the files were made from |
+| `bytes` | The size of each file, for the podcast feed's enclosures |
+| `published` | When `publish` uploaded the files (ISO 8601, UTC) |
 | `youtube` | Optional: the YouTube copy, once uploaded |
 
 Entries are sorted by `id`; publishing a video again replaces its entry. A reader ignores fields
 it does not know, and a new `schema` version means a breaking change.
+
+## Podcast feed
+
+`publish` also writes the RSS 2.0 feed of each language (`MF-DEC-011`) to `publish.podcast_feed`
+(default `podcast/<language>.xml`) in the same repository: one episode per video with an MP3,
+enclosures pointing at the release, the AI-voice note as description, and the iTunes tags of
+`[publish]` (`author`, `owner_email`, `podcast_image`, `podcast_category`). Serving it from the
+book's site is part of the HandbookForge decision.

@@ -18,6 +18,7 @@ from . import __version__, pipeline
 from .compose import compose_command
 from .config import PROJECT_FILE, ConfigError, as_dict, load, template
 from .doctor import doctor
+from .publish import publish
 from .release import release
 from .status import status
 from .validate import validate
@@ -96,6 +97,13 @@ def build_parser() -> argparse.ArgumentParser:
     _books(sub)
     _common(sub)
 
+    sub = commands.add_parser(
+        "publish", help="validated videos to the book release, media.lock.json and the podcast feed"
+    )
+    _books(sub)
+    sub.add_argument("--yes", action="store_true", help="upload for real (public); without it, say what would happen")
+    _common(sub)
+
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
     sub.add_argument("--root", default=".", help="project folder (default: the current directory)")
     sub.add_argument("--force", action="store_true", help=f"overwrite an existing {PROJECT_FILE}")
@@ -149,7 +157,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "compose":
             settings, _ = load(Path("."))
             result = compose_command(Path(args.book), args.video, Path(args.narration), Path(args.out), settings)
-        elif args.command in ("narrate", "podcast", "render", "build", "validate"):
+        elif args.command in ("narrate", "podcast", "render", "build", "validate", "publish"):
             root = Path(args.root)
             overrides = {"voice": {"seed": args.seed}} if getattr(args, "seed", None) is not None else None
             settings, _ = load(root, overrides=overrides)
@@ -167,6 +175,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     narration=not args.no_narrate,
                     force=args.force,
                 )
+            elif args.command == "publish":
+                result = publish(args.books, settings, root=root, video_dir=args.video, yes=args.yes)
             elif args.command == "validate":
                 result = validate(args.books, settings, root=root, video_dir=args.video)
             elif args.command == "podcast":
