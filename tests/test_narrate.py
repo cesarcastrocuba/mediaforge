@@ -102,7 +102,7 @@ def test_plausible_takes_reject_cut_and_runaway_audio():
 
 
 def test_the_gpu_scripts_parse():
-    for name in ("narrate.py", "check.py"):
+    for name in ("narrate.py", "check.py", "podcast.py"):
         ast.parse((TOOL / name).read_text(encoding="utf-8"))
 
 
@@ -129,3 +129,31 @@ def test_check_does_not_count_writing_differences_as_errors():
     for expected, heard in pairs:
         assert check.word_error_rate(*check.normalize(expected, heard)) == 0, heard
     assert check.word_error_rate(*check.normalize("Generated with AI.", "Generated with IE.")) > 0
+
+
+def _podcast():
+    spec = importlib.util.spec_from_file_location("podcast", TOOL / "podcast.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_podcast_measures_then_normalizes_to_the_podcast_loudness():
+    podcast = _podcast()
+    stderr = 'frame=1\n[Parsed_loudnorm_0 @ 0x1]\n{\n "input_i" : "-21.30", "input_tp" : "-3.10",\n'
+    stderr += ' "input_lra" : "4.20", "input_thresh" : "-31.60", "target_offset" : "0.10"\n}\n'
+    measured = podcast.parse_measurement(stderr)
+    assert measured["input_i"] == "-21.30"
+    assert podcast.loudnorm().endswith(":print_format=json")
+    command = podcast.encode_command("ffmpeg", Path("n.wav"), Path("n.mp3"), measured, {"title": "A: trailer"})
+    second = command[command.index("-af") + 1]
+    assert (
+        second.startswith("acompressor=")
+        and "I=-16.0:TP=-1.5" in second
+        and "measured_I=-21.30" in second
+        and "linear=true" in second
+    )
+    assert command[-3:] == ["-metadata", "title=A: trailer", "n.mp3"]
+    with pytest.raises(ValueError, match="no loudnorm"):
+        podcast.parse_measurement("no json here")

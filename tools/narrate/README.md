@@ -9,6 +9,7 @@ recordings repository. Nothing it generates is committed (`MF-DEC-005`).
 | `scriptmd.py` | Reads `video/<kind>/script.md` (front matter, scenes, spoken text) and writes WebVTT (standard library) |
 | `narrate.py` | Generates takes of whole sentences, trims, levels and fades them, joins scenes; writes audio, timings, captions, metrics |
 | `check.py` | Transcribes each scene with faster-whisper (`small.en`) and lists scenes above 5 % word error rate |
+| `podcast.py` | Exports `narration.mp3` for podcasts with FFmpeg: a gentle speech compressor, then two-pass `loudnorm` to -16 LUFS and -1.5 dBTP, mono 96 kbit/s, ID3 title (standard library) |
 | `run.ps1` | Does it all on Windows for one or more books |
 
 The environments use the blind test's exact pins (`../voice-blindtest/requirements-*.txt`).
@@ -23,7 +24,8 @@ powershell -ExecutionPolicy Bypass -File run.ps1                                
 powershell -ExecutionPolicy Bypass -File run.ps1 -Books software -Scenes 3 -Seed 2     # retake one scene
 ```
 
-Output, per book, in `out\<book>\`: `narration.wav` (24 kHz mono, PerTh watermarked),
+Output, per book, in `out\<book>\`: `narration.wav` (24 kHz mono, PerTh watermarked), `narration.mp3`
+(when FFmpeg is on PATH: `winget install --id=Gyan.FFmpeg -e`),
 `scene-NN.wav`, `timings.json` (start and end of every scene and sentence), `captions.vtt`,
 `metrics.json` and `qa.json` (word error rate per scene).
 
