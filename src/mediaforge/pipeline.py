@@ -206,6 +206,7 @@ def narrate(
             wanted = ",".join(str(n) for n in retake)  # the next attempt narrates only these, with another seed
         if failed:
             result.add("narrate-failed", f"{item.name}: narration failed", file=str(item.script))
+            result.data.setdefault("failed", []).append(item.name)
             continue
         if retake:
             note = f"{item.name}: scenes {retake} are above quality.max_wer after {settings.quality.attempts} takes"
@@ -328,4 +329,32 @@ def render(
         shutil.copyfile(project / "captions.vtt", item.out / "captions.vtt")
         draft.unlink(missing_ok=True)  # the step before loudness; video.mp4 is the result
         result.artifacts += [str(final), str(item.out / "poster.jpg"), str(item.out / "captions.vtt")]
+    return result
+
+
+def build(
+    books: Sequence[str],
+    settings: Settings,
+    *,
+    root: Path = Path("."),
+    kind: str = "trailer",
+    narration: bool = True,
+    runner: Runner = run,
+    environ: Mapping[str, str] | None = None,
+) -> Result:
+    """Narrate (with its MP3) then render each book; a book whose narration failed is not rendered."""
+    result = Result(command="build", product=PRODUCT)
+    ready = list(books)
+    if narration:
+        narrated = narrate(books, settings, root=root, kind=kind, runner=runner, environ=environ)
+        result.extend(narrated.problems)
+        result.artifacts += narrated.artifacts
+        if any(p.code in ("bad-input", "missing-tool", "environment") for p in narrated.problems):
+            return result
+        failed = set(narrated.data.get("failed", []))
+        ready = [b for b in books if video(find_book(b, settings, root), kind, settings, root).name not in failed]
+    if ready:
+        rendered = render(ready, settings, root=root, kind=kind, runner=runner, environ=environ)
+        result.extend(rendered.problems)
+        result.artifacts += rendered.artifacts
     return result

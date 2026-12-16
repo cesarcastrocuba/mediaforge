@@ -20,11 +20,12 @@ See [`STATUS.md`](STATUS.md).
 uv sync --extra dev
 uv run mediaforge init            # write a commented mediaforge.toml (MF-DEC-013)
 uv run mediaforge config          # the settings in force and where each one comes from
-uv run mediaforge doctor          # can this machine build?
+uv run mediaforge doctor          # can this machine make videos? tools and voice profile
 uv run mediaforge status          # pinned and installed forge releases, newer releases, videos
 uv run mediaforge release 0.1.0   # is this commit ready to tag v0.1.0?
 uv run mediaforge narrate solutions   # narrate a book with your voice profile, check it, MP3
 uv run mediaforge render solutions    # video.mp4, poster.jpg and captions.vtt
+uv run mediaforge build solutions     # both in one go
 ```
 
 Every command prints text or, with `--json`, one `coreforge.result/v1` document, and exits `0`

@@ -271,3 +271,31 @@ def test_cli_runs_podcast_and_render(
     (project / "mediaforge.toml").write_text('[sources]\nbooks = "books"\n', encoding="utf-8")
     code = cli.main([command, "example", "--root", str(project), "--json"])
     assert code == 1 and json.loads(capsys.readouterr().out)["command"] == command
+
+
+def test_build_narrates_then_renders(project: Path) -> None:
+    fake = Fake()
+    result = pipeline.build(["example"], _settings(project), root=project, runner=fake)
+    assert result.problems == []
+    scripts = [Path(c[1]).name for c in fake.commands if len(c) > 1 and c[1].endswith(".py")]
+    assert scripts == ["narrate.py", "check.py", "podcast.py"]
+    assert any(
+        c[1:3] == ["render", str((project / "mediaforge-out" / "example-handbook" / "project").resolve())]
+        for c in fake.commands
+    )
+    assert result.artifacts[-3].endswith("video.mp4")
+
+
+def test_build_does_not_render_a_failed_narration(project: Path) -> None:
+    fake = Fake(fail="narrate.py")
+    result = pipeline.build(["example"], _settings(project), root=project, runner=fake)
+    assert [p.code for p in result.problems] == ["narrate-failed"]
+    assert not any("ci" in c for c in fake.commands)
+
+
+def test_doctor_checks_the_voice_profile_and_tools(project: Path) -> None:
+    from mediaforge.doctor import doctor
+
+    result = doctor((), settings=_settings(project, reference="missing.wav", consent=""), root=project, tools=project)
+    assert [p.code for p in result.problems] == ["no-voice", "no-consent", "no-tools"]
+    assert doctor((), settings=_settings(project), root=project, tools=pipeline.tools_folder()).problems == []

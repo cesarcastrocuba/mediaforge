@@ -11,12 +11,13 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 
 | Command | What it answers | Built on |
 | --- | --- | --- |
-| `mediaforge doctor` | Can this machine build? Which tool versions are installed? | `coreforge.doctor` with MediaForge's requirement list |
+| `mediaforge doctor [--root DIR]` | Can this machine make videos? Tools and versions, the voice profile, the tools folder | `coreforge.doctor` with MediaForge's requirement list |
 | `mediaforge status [--offline]` | Which CoreForge, DesignForge and DiagramForge releases this repository pins and which are installed; whether a newer release is out; the videos (none yet) | `coreforge.pins` |
 | `mediaforge init [--root DIR] [--force]` | Writes a commented `mediaforge.toml` with every setting at its default | `mediaforge.config` |
 | `mediaforge config [--root DIR]` | The settings in force and where each one comes from (default, user file, project file, environment, command line) | `mediaforge.config` |
 | `mediaforge compose BOOK --narration DIR --out DIR [--kind KIND]` | Writes the HyperFrames project of a book video, sized and timed by `[output]` | `mediaforge.compose` |
 | `mediaforge narrate BOOK... [--scenes N,M] [--seed N] [--allow-draft] [--no-mp3]` | Narrates each book's approved script with the voice profile, checks it with Whisper, narrates failing scenes again, exports the MP3 | `mediaforge.pipeline`, `tools/narrate` |
+| `mediaforge build BOOK... [--no-narrate]` | `narrate` then `render`; a book whose narration failed is not rendered | `mediaforge.pipeline` |
 | `mediaforge podcast BOOK...` | Exports each narration as a podcast MP3 with the AI-voice note | `tools/narrate/podcast.py` |
 | `mediaforge render BOOK...` | Composes and renders each narrated book: `video.mp4`, `poster.jpg`, `captions.vtt` | `mediaforge.compose`, HyperFrames, FFmpeg |
 | `mediaforge release X.Y.Z [--notes FILE]` | Is this commit ready to tag `vX.Y.Z`, and what are its notes? | `coreforge.release.release_check` |
@@ -39,10 +40,14 @@ and `2` when the command could not run. `--verbose` also prints `info` lines.
 | `missing-tool`, `missing-input`, `podcast-failed` | `podcast` | error |
 | `bad-input`, `missing-tool`, `install-failed`, `render-failed` and the `compose` codes | `render` | error |
 | `stale-lock` | `render` | info: a HyperFrames lock left by a killed render was removed |
+| `no-voice`, `no-consent` | `doctor` | warning: the voice profile is incomplete (a machine can still render) |
+| `no-tools` | `doctor` | error: no `tools/` folder (run from a checkout or set `MEDIAFORGE_TOOLS`) |
+| the `narrate` and `render` codes | `build` | as in those commands |
 | `version-invalid`, `version-mismatch`, `version-file-missing`, `changelog-missing`, `changelog-section-missing`, `tag-exists` | `release` | error, from CoreForge |
 
 ## Doctor requirements
 
-Only what the skeleton uses: `git` (required), `uv` (optional) and the `coreforge` package. The
-video engine, voices, subtitles and hardware each add their requirements once the Owner decides
-them (Phase 1).
+Required: `git`, `uv` (narration environments), `ffmpeg` (loudness, poster, MP3), `node` 22.19 or
+newer and `npm` (HyperFrames), and the `coreforge` package. Optional: `nvidia-smi`, since an NVIDIA
+GPU makes narration fast (MF-DEC-004). The voice profile (`voice.reference`, `voice.consent`) is
+checked as a warning, because a machine can render without narrating.
