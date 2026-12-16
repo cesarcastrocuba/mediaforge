@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from mediaforge import cli
-from mediaforge.compose import INTRO, Item, parse_items, read_book, time_items
+from mediaforge.compose import INTRO, OUTRO, Item, parse_items, read_book, time_items
 
 SCRIPT = """---
 book: example-handbook
@@ -114,7 +114,7 @@ def test_compose_starts_the_narration_after_a_short_intro(tmp_path: Path):
     assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(out)]) == 0
     page = (out / "index.html").read_text(encoding="utf-8")
     assert f'src="narration.wav" data-start="{INTRO}"' in page
-    assert f'data-composition-id="main" data-start="0" data-duration="{round(INTRO + 9.0 + 1.0, 3)}"' in page
+    assert f'data-composition-id="main" data-start="0" data-duration="{round(INTRO + 9.0 + OUTRO, 3)}"' in page
     captions = (out / "captions.vtt").read_text(encoding="utf-8")
     assert "00:00:01.200 --> " in captions  # the first sentence starts after the intro
 

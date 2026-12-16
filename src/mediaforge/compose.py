@@ -37,7 +37,7 @@ from . import script as scriptmd
 WIDTH, HEIGHT, FPS = 1920, 1080, 30  # MF-DEC-007
 LEAD = 0.35  # seconds a scene appears before its first word
 INTRO = 1.2  # seconds of the title on screen before the narration starts
-OUTRO = 1.0  # quiet seconds at the end
+OUTRO = 1.5  # seconds the closing stays on screen after the last word
 ENTER = 0.6  # seconds an element takes to come in
 FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
 LAYOUTS = ("title", "statement", "list", "diagram", "closing")
