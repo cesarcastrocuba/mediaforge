@@ -51,8 +51,15 @@ foreach ($book in ($Books -split ",")) {
     Write-Host "== Check $book"
     & .\.venv-whisper\Scripts\python.exe check.py --out "out\$name"
     if ($LASTEXITCODE -ne 0) { $failed += $book }
+    # The podcast MP3 (FFmpeg, standard library); skipped with a warning when FFmpeg is missing.
+    if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
+        $title = (Select-String -Path $script -Pattern '^#\s+(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value.Trim()
+        Invoke-Step "MP3 $book" { & .\.venv-whisper\Scripts\python.exe podcast.py --out "out\$name" --title $title }
+    } else {
+        Write-Host "WARNING: ffmpeg not found, no MP3 (winget install --id=Gyan.FFmpeg -e)."
+    }
 }
 
 Write-Host ""
-Write-Host "Listen to out\<book>\narration.wav. Captions: out\<book>\captions.vtt."
+Write-Host "Listen to out\<book>\narration.wav (podcast: narration.mp3). Captions: out\<book>\captions.vtt."
 if ($failed) { Write-Host "Scenes to retake (see out\<book>\qa.json): $($failed -join ', ')" }
