@@ -7,6 +7,9 @@ use semantic versioning.
 
 ### Fixed
 
+- `tools/narrate`: `check.py` no longer counts writing differences as speech errors: numbers in
+  digits, British against American spelling and split compounds ("code base") are normalized
+  before the word error rate. On the first real run they flagged five of the six retakes.
 - `tools/voice-blindtest`: pins `av==16.0.1` in the whisper environment; faster-whisper 1.2.1 passes
   `metadata_errors` to `av.open`, which PyAV 19 rejects.
 - `tools/voice-blindtest`: pins `setuptools==80.9.0` in the Chatterbox environment, because the PerTh

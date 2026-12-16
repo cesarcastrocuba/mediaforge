@@ -82,3 +82,26 @@ def test_captions_split_long_sentences_into_two_line_cues_in_proportion():
 def test_the_gpu_scripts_parse():
     for name in ("narrate.py", "check.py"):
         ast.parse((TOOL / name).read_text(encoding="utf-8"))
+
+
+def _check():
+    spec = importlib.util.spec_from_file_location("narrate_check", TOOL / "check.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_check_does_not_count_writing_differences_as_errors():
+    check = _check()
+    assert check.number_words(180) == "one hundred eighty"
+    assert check.number_words(1_500) == "one thousand five hundred"
+    assert check.number_words(40) == "forty"
+    pairs = [
+        ("It has one hundred eighty pages.", "It has 180 pages."),
+        ("How architecture is practised.", "How architecture is practiced."),
+        ("Every codebase has an architecture.", "Every code base has an architecture."),
+    ]
+    for expected, heard in pairs:
+        assert check.word_error_rate(*check.normalize(expected, heard)) == 0, heard
+    assert check.word_error_rate(*check.normalize("Generated with AI.", "Generated with IE.")) > 0
