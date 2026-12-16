@@ -10,6 +10,7 @@ Only the spoken text is narrated and captioned.
 
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass, field
 
@@ -149,6 +150,84 @@ def webvtt(sentences: list[tuple[float, float, str]]) -> str:
             until = at + (end - start) * len(chunk) / total
             cues += [f"{timestamp(at)} --> {timestamp(until)}", chunk, ""]
             at = until
+    return "\n".join(cues)
+
+
+Word = tuple[str, float, float]  # a script word as written, its start and end in seconds
+
+
+def word_key(word: str) -> str:
+    """How words are compared with a transcript: lower case, letters and digits only."""
+    return re.sub(r"[^a-z0-9]", "", word.lower())
+
+
+def align_words(expected: list[str], heard: list[Word]) -> list[Word]:
+    """The script's words timed by a transcript's words (MF-DEC-007: exact script text, Whisper's
+    timings). Matching words take the heard times; a run without a match shares the time between
+    its neighbours in proportion to its length."""
+    matcher = difflib.SequenceMatcher(
+        None, [word_key(w) for w in expected], [word_key(w) for w, _, _ in heard], autojunk=False
+    )
+    times: list[tuple[float, float] | None] = [None] * len(expected)
+    for block in matcher.get_matching_blocks():
+        for k in range(block.size):
+            _, start, end = heard[block.b + k]
+            times[block.a + k] = (start, end)
+    first = heard[0][1] if heard else 0.0
+    last = heard[-1][2] if heard else 0.0
+    timed: list[Word] = []
+    i = 0
+    while i < len(expected):
+        if times[i] is not None:
+            start, end = times[i]  # type: ignore[misc]
+            timed.append((expected[i], start, end))
+            i += 1
+            continue
+        j = i
+        while j < len(expected) and times[j] is None:
+            j += 1
+        gap_start = timed[-1][2] if timed else first
+        gap_end = times[j][0] if j < len(expected) else last  # type: ignore[index]
+        gap_end = max(gap_end, gap_start)
+        run = expected[i:j]
+        total = sum(len(w) for w in run) or 1
+        at = gap_start
+        for word in run:
+            until = at + (gap_end - gap_start) * len(word) / total
+            timed.append((word, round(at, 3), round(until, 3)))
+            at = until
+        i = j
+    return timed
+
+
+def sentence_times(sentences: list[str], words: list[Word]) -> list[tuple[str, float, float]]:
+    """Each sentence's start and end from its timed words (the words of all sentences, in order)."""
+    timed, at = [], 0
+    for sentence in sentences:
+        count = len(sentence.split())
+        own = words[at : at + count]
+        at += count
+        timed.append((sentence, own[0][1], own[-1][2]) if own else (sentence, 0.0, 0.0))
+    return timed
+
+
+def webvtt_words(sentences: list[str], words: list[Word], linger: float = 0.4) -> str:
+    """WebVTT whose cues start on their first word and end after their last (``linger`` seconds
+    later, or when the next cue starts), from the timed words of ``sentences`` in order."""
+    spans: list[tuple[float, float, str]] = []
+    at = 0
+    for sentence in sentences:
+        for chunk in caption_chunks(sentence):
+            count = len(chunk.split())
+            own = words[at : at + count]
+            at += count
+            if own:
+                spans.append((own[0][1], own[-1][2], chunk))
+    cues = ["WEBVTT", ""]
+    for index, (start, end, text) in enumerate(spans):
+        following = spans[index + 1][0] if index + 1 < len(spans) else end + linger
+        until = max(min(end + linger, following), end)
+        cues += [f"{timestamp(start)} --> {timestamp(until)}", text, ""]
     return "\n".join(cues)
 
 

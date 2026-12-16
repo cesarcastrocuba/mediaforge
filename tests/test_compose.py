@@ -148,3 +148,18 @@ def test_compose_refuses_a_script_without_a_subject(tmp_path: Path) -> None:
     book, narration = _inputs(tmp_path, SCRIPT.replace("subject:\n  kind: overview\n", ""))
     result = cli.compose_command(book, "overview", narration, tmp_path / "project")
     assert [p.code for p in result.problems] == ["bad-subject"]
+
+
+def test_captions_follow_the_heard_words_when_timed(tmp_path: Path) -> None:
+    book, narration = _inputs(tmp_path)
+    timings = json.loads((narration / "timings.json").read_text())
+    for scene in timings["scenes"]:
+        texts = " ".join(s["text"] for s in scene["sentences"]).split()
+        scene["words"] = [
+            {"text": w, "start": scene["start"] + i * 0.3, "end": scene["start"] + i * 0.3 + 0.2}
+            for i, w in enumerate(texts)
+        ]
+    (narration / "timings.json").write_text(json.dumps(timings), encoding="utf-8")
+    cli.compose_command(book, "overview", narration, tmp_path / "project")
+    vtt = (tmp_path / "project" / "captions.vtt").read_text()
+    assert f"{INTRO + 3.0:06.3f}"[:5] in vtt.split("\n\n")[2]  # the second scene's cue starts on its first word

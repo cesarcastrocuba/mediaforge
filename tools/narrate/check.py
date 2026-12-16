@@ -4,7 +4,9 @@ Runs inside the whisper virtual environment, after ``narrate.py``::
 
     python check.py --out out/<book>
 
-Writes ``qa.json`` and prints the word error rate per scene; a scene above ``--max-wer`` (5 % by
+Writes ``qa.json``, puts each scene's words and sentences on the times Whisper heard them in
+``timings.json`` (the script's words, Whisper's timings: MF-DEC-007) and cues ``captions.vtt`` on
+those words; prints the word error rate per scene; a scene above ``--max-wer`` (5 % by
 default) is listed for another take with ``narrate.py --scenes N --seed 2``. Exits 1 if any is.
 
 Before scoring, the transcript is normalized so that writing differences are not counted as
@@ -23,7 +25,10 @@ from pathlib import Path
 
 # The blind test's word error rate, reused rather than copied.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "voice-blindtest"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from blindtest import word_error_rate  # noqa: E402
+
+from mediaforge import script as scriptmd  # noqa: E402
 
 MODEL = "small.en"
 
@@ -87,6 +92,27 @@ def normalize(expected: str, heard: str) -> tuple[str, str]:
     return " ".join(ref), " ".join(merged)
 
 
+def retime(scene: dict, heard: list[tuple[str, float, float]]) -> None:
+    """The scene's words and sentences on Whisper's clock: the script's words, the heard times."""
+    if not heard:
+        return  # nothing heard: keep the estimated times (the word error rate flags the scene)
+    sentences = [s["text"] for s in scene["sentences"]]
+    words = scriptmd.align_words(" ".join(sentences).split(), heard)
+    scene["words"] = [{"text": w, "start": round(a, 3), "end": round(b, 3)} for w, a, b in words]
+    for sentence, (_, start, end) in zip(scene["sentences"], scriptmd.sentence_times(sentences, words), strict=True):
+        sentence["start"], sentence["end"] = round(start, 3), round(end, 3)
+
+
+def write_word_timings(out: Path, timings: dict) -> None:
+    """timings.json with the heard times, and captions.vtt cued on words (MF-DEC-007)."""
+    if not all("words" in scene for scene in timings["scenes"]):
+        return
+    (out / "timings.json").write_text(json.dumps(timings, indent=2) + "\n", encoding="utf-8")
+    sentences = [s["text"] for scene in timings["scenes"] for s in scene["sentences"]]
+    words = [(w["text"], w["start"], w["end"]) for scene in timings["scenes"] for w in scene["words"]]
+    (out / "captions.vtt").write_text(scriptmd.webvtt_words(sentences, words), encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True, help="the video's output folder (out/<book>/<video>)")
@@ -102,9 +128,12 @@ def main() -> int:
     scenes = []
     for scene in timings["scenes"]:
         wav = args.out / f"scene-{scene['scene']:02d}.wav"
-        segments, _ = model.transcribe(str(wav), language="en", beam_size=5)
+        segments = list(model.transcribe(str(wav), language="en", beam_size=5, word_timestamps=True)[0])
         heard = " ".join(segment.text.strip() for segment in segments)
         expected = " ".join(s["text"] for s in scene["sentences"])
+        offset = float(scene["start"])
+        spoken = [(w.word.strip(), offset + w.start, offset + w.end) for seg in segments for w in seg.words or []]
+        retime(scene, spoken)
         wer = word_error_rate(*normalize(expected, heard))
         scenes.append({"scene": scene["scene"], "wer": round(wer, 4), "heard": heard})
         print(f"scene {scene['scene']:2d}  WER {wer:6.1%}  {'RETAKE' if wer > args.max_wer else 'ok'}")
@@ -117,6 +146,7 @@ def main() -> int:
         "scenes": scenes,
     }
     (args.out / "qa.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_word_timings(args.out, timings)
     print(f"{timings['book']}: {timings['seconds']:.1f} s; retake: {retake or 'none'}")
     return 1 if retake else 0
 
