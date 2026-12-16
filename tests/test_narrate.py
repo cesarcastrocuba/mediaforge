@@ -106,6 +106,8 @@ def test_check_does_not_count_writing_differences_as_errors():
     assert check.number_words(40) == "forty"
     pairs = [
         ("It has one hundred eighty pages.", "It has 180 pages."),
+        ("About a hundred and eighty stores.", "About 180 stores."),
+        ("Roughly one hundred and fifty applications.", "Roughly 150 applications."),
         ("How architecture is practised.", "How architecture is practiced."),
         ("Every codebase has an architecture.", "Every code base has an architecture."),
     ]

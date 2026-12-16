@@ -10,7 +10,7 @@ default) is listed for another take with ``narrate.py --scenes N --seed 2``. Exi
 Before scoring, the transcript is normalized so that writing differences are not counted as
 speech errors: numbers in digits become words ("180" -> "one hundred eighty"), British spellings
 become American on both sides, and two heard words that join into one script word ("code base")
-are joined.
+are joined; "a hundred and eighty" and "one hundred eighty" count as the same words.
 """
 
 from __future__ import annotations
@@ -52,10 +52,27 @@ def _words(text: str) -> list[str]:
     return [SPELLING.get(word, word) for word in words]
 
 
+NUMBER_WORDS = set(ONES) | set(TENS[2:]) | {name for _, name in SCALES}
+
+
+def _spoken_numbers(words: list[str]) -> list[str]:
+    """Say numbers one way: "a hundred and eighty" and "one hundred eighty" become the same words."""
+    out: list[str] = []
+    for i, word in enumerate(words):
+        following = words[i + 1] if i + 1 < len(words) else ""
+        if word == "a" and following in {"hundred", "thousand", "million", "billion"}:
+            out.append("one")
+        elif word == "and" and out and out[-1] in NUMBER_WORDS and following in NUMBER_WORDS:
+            continue
+        else:
+            out.append(word)
+    return out
+
+
 def normalize(expected: str, heard: str) -> tuple[str, str]:
     """Remove writing differences between the script and the transcript before scoring."""
     heard = re.sub(r"\d[\d,]*", lambda m: " " + number_words(int(m.group().replace(",", ""))) + " ", heard)
-    ref, hyp = _words(expected), _words(heard)
+    ref, hyp = _spoken_numbers(_words(expected)), _spoken_numbers(_words(heard))
     joined = set(ref)
     merged: list[str] = []
     i = 0
