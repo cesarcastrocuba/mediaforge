@@ -44,6 +44,9 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge build BOOK...`: narration, MP3 and video in one command (`--no-narrate` renders the
+  narration already there). `mediaforge doctor` checks FFmpeg, Node.js 22.19+, npm, uv and an
+  NVIDIA GPU (optional), the voice profile and the tools folder.
 - `mediaforge narrate`, `podcast` and `render`: the narration, MP3 and video of one or more books
   on Windows, Linux or macOS, with the settings of `mediaforge.toml` (voice profile, book folder,
   output folder, sizes, loudness, quality) instead of paths written in scripts. `narrate` refuses

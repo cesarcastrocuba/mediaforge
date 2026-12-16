@@ -45,7 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"{PRODUCT} {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    sub = commands.add_parser("doctor", help="can this machine build? which tool versions are installed?")
+    sub = commands.add_parser("doctor", help="can this machine make videos? tools, voice profile, versions")
+    sub.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
     _common(sub)
 
     sub = commands.add_parser("status", help="pinned and installed versions, newer releases, videos")
@@ -76,6 +77,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = commands.add_parser("render", help="render narrated books to MP4 with poster and captions")
     _books(sub)
+    _common(sub)
+
+    sub = commands.add_parser("build", help="narrate (with the MP3) and render books in one go")
+    _books(sub)
+    sub.add_argument("--no-narrate", action="store_true", help="render the narration already there")
     _common(sub)
 
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
@@ -126,11 +132,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "doctor":
-            result = doctor()
+            root = Path(args.root)
+            result = doctor(settings=load(root)[0], root=root, tools=pipeline.tools_folder())
         elif args.command == "compose":
             settings, _ = load(Path("."))
             result = compose_command(Path(args.book), args.kind, Path(args.narration), Path(args.out), settings.output)
-        elif args.command in ("narrate", "podcast", "render"):
+        elif args.command in ("narrate", "podcast", "render", "build"):
             root = Path(args.root)
             overrides = {"voice": {"seed": args.seed}} if getattr(args, "seed", None) is not None else None
             settings, _ = load(root, overrides=overrides)
@@ -139,6 +146,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     args.books, settings, root=root, kind=args.kind, scenes=args.scenes,
                     allow_draft=args.allow_draft, mp3=not args.no_mp3,
                 )  # fmt: skip
+            elif args.command == "build":
+                result = pipeline.build(args.books, settings, root=root, kind=args.kind, narration=not args.no_narrate)
             elif args.command == "podcast":
                 result = pipeline.podcast(args.books, settings, root=root, kind=args.kind)
             else:
