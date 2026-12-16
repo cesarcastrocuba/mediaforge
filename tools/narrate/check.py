@@ -6,12 +6,18 @@ Runs inside the whisper virtual environment, after ``narrate.py``::
 
 Writes ``qa.json`` and prints the word error rate per scene; a scene above ``--max-wer`` (5 % by
 default) is listed for another take with ``narrate.py --scenes N --seed 2``. Exits 1 if any is.
+
+Before scoring, the transcript is normalized so that writing differences are not counted as
+speech errors: numbers in digits become words ("180" -> "one hundred eighty"), British spellings
+become American on both sides, and two heard words that join into one script word ("code base")
+are joined; "a hundred and eighty" and "one hundred eighty" count as the same words.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -20,6 +26,65 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "voice-blindtest"))
 from blindtest import word_error_rate  # noqa: E402
 
 MODEL = "small.en"
+
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen \
+seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+SCALES = ((1_000_000_000, "billion"), (1_000_000, "million"), (1000, "thousand"), (100, "hundred"))
+# British spellings the scripts use and Whisper writes the American way.
+SPELLING = {"practised": "practiced", "practise": "practice", "practising": "practicing", "licence": "license"}
+
+
+def number_words(n: int) -> str:
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + ("" if n % 10 == 0 else " " + ONES[n % 10])
+    for size, name in SCALES:
+        if n >= size:
+            head, rest = divmod(n, size)
+            return f"{number_words(head)} {name}" + ("" if rest == 0 else " " + number_words(rest))
+    raise AssertionError(n)
+
+
+def _words(text: str) -> list[str]:
+    words = re.sub(r"[^a-z0-9' ]+", " ", text.lower().replace("-", " ")).split()
+    return [SPELLING.get(word, word) for word in words]
+
+
+NUMBER_WORDS = set(ONES) | set(TENS[2:]) | {name for _, name in SCALES}
+
+
+def _spoken_numbers(words: list[str]) -> list[str]:
+    """Say numbers one way: "a hundred and eighty" and "one hundred eighty" become the same words."""
+    out: list[str] = []
+    for i, word in enumerate(words):
+        following = words[i + 1] if i + 1 < len(words) else ""
+        if word == "a" and following in {"hundred", "thousand", "million", "billion"}:
+            out.append("one")
+        elif word == "and" and out and out[-1] in NUMBER_WORDS and following in NUMBER_WORDS:
+            continue
+        else:
+            out.append(word)
+    return out
+
+
+def normalize(expected: str, heard: str) -> tuple[str, str]:
+    """Remove writing differences between the script and the transcript before scoring."""
+    heard = re.sub(r"\d[\d,]*", lambda m: " " + number_words(int(m.group().replace(",", ""))) + " ", heard)
+    ref, hyp = _spoken_numbers(_words(expected)), _spoken_numbers(_words(heard))
+    joined = set(ref)
+    merged: list[str] = []
+    i = 0
+    while i < len(hyp):
+        pair = "".join(hyp[i : i + 2])
+        if i + 1 < len(hyp) and pair in joined and hyp[i] not in joined:
+            merged.append(pair)
+            i += 2
+        else:
+            merged.append(hyp[i])
+            i += 1
+    return " ".join(ref), " ".join(merged)
 
 
 def main() -> int:
@@ -40,7 +105,7 @@ def main() -> int:
         segments, _ = model.transcribe(str(wav), language="en", beam_size=5)
         heard = " ".join(segment.text.strip() for segment in segments)
         expected = " ".join(s["text"] for s in scene["sentences"])
-        wer = word_error_rate(expected, heard)
+        wer = word_error_rate(*normalize(expected, heard))
         scenes.append({"scene": scene["scene"], "wer": round(wer, 4), "heard": heard})
         print(f"scene {scene['scene']:2d}  WER {wer:6.1%}  {'RETAKE' if wer > args.max_wer else 'ok'}")
     retake = [s["scene"] for s in scenes if s["wer"] > args.max_wer]

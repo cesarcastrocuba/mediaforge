@@ -14,6 +14,9 @@ use semantic versioning.
   220 characters instead of one by one, so intonation carries across them; trimming keeps breath
   and the decay of the last word (relative floor, 0.08 s before and 0.22 s after); each take is
   levelled and faded; pauses follow the punctuation and vary slightly with the seed.
+- `tools/narrate`: `check.py` no longer counts writing differences as speech errors: numbers in
+  digits, British against American spelling and split compounds ("code base") are normalized
+  before the word error rate. On the first real run they flagged five of the six retakes.
 - `tools/voice-blindtest`: pins `av==16.0.1` in the whisper environment; faster-whisper 1.2.1 passes
   `metadata_errors` to `av.open`, which PyAV 19 rejects.
 - `tools/voice-blindtest`: pins `setuptools==80.9.0` in the Chatterbox environment, because the PerTh
