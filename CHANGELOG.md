@@ -7,6 +7,9 @@ use semantic versioning.
 
 ### Fixed
 
+- `tools/narrate`: a take far shorter or longer than its text (0.035 to 0.16 s per character) is
+  generated again with another seed, up to three attempts; on the Owner's run one two-sentence take
+  came out as 0.12 s of audio.
 - `tools/narrate`: no small noise at sentence joins. The model often adds a short breath or mouth
   click (2 to 4 kHz) after the last word; trimming now finds the speech in 10 ms frames and leaves
   out a sound at either end of a take that lasts 0.25 s or less, is 15 dB or more below the
