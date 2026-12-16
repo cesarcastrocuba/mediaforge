@@ -86,6 +86,29 @@ def split_sentences(text: str) -> list[str]:
     return [part.strip() for part in SENTENCE_END.split(" ".join(text.split())) if part.strip()]
 
 
+def takes(sentences: list[str], max_chars: int) -> list[list[str]]:
+    """Group consecutive sentences into takes of at most ``max_chars``; a longer sentence stands alone."""
+    groups: list[list[str]] = []
+    for sentence in sentences:
+        if groups and len(" ".join(groups[-1])) + 1 + len(sentence) <= max_chars:
+            groups[-1].append(sentence)
+        else:
+            groups.append([sentence])
+    return groups
+
+
+def share(sentences: list[str], start: float, end: float) -> list[tuple[str, float, float]]:
+    """Share a take's time among its sentences in proportion to their length."""
+    total = sum(len(sentence) for sentence in sentences)
+    timed = []
+    at = start
+    for sentence in sentences:
+        until = at + (end - start) * len(sentence) / total
+        timed.append((sentence, at, until))
+        at = until
+    return timed
+
+
 def caption_chunks(sentence: str, width: int = CAPTION_LINE) -> list[str]:
     """Split a sentence into cues of at most two lines of ``width`` characters, at word boundaries."""
     lines: list[str] = []

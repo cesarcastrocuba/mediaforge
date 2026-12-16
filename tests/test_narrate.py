@@ -79,6 +79,13 @@ def test_captions_split_long_sentences_into_two_line_cues_in_proportion():
     assert "--> 01:01:01.500\n" in vtt
 
 
+def test_takes_group_sentences_and_share_their_time():
+    sentences = ["One two.", "Three four five?", "x" * 50, "Six."]
+    assert scriptmd.takes(sentences, 30) == [["One two.", "Three four five?"], ["x" * 50], ["Six."]]
+    timed = scriptmd.share(["abcd", "abcdefghijkl"], 1.0, 5.0)
+    assert timed == [("abcd", 1.0, 2.0), ("abcdefghijkl", 2.0, 5.0)]
+
+
 def test_the_gpu_scripts_parse():
     for name in ("narrate.py", "check.py"):
         ast.parse((TOOL / name).read_text(encoding="utf-8"))
