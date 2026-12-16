@@ -7,7 +7,7 @@ These rules apply to every contributor, human or AI, whatever tool or model is u
 ## Mission
 
 Maintain MediaForge, the video product of the forges: one video per chapter of the handbooks (and
-trailers), narrated, subtitled and reproducible from the book repositories. MediaForge builds on
+an overview of each book), narrated, subtitled and reproducible from the book repositories. MediaForge builds on
 CoreForge (SDLC baseline, forge contract, site generator), DesignForge (look) and DiagramForge
 (diagrams), each pinned by a released commit and never copied. Book content stays in the books;
 anything generic goes to CoreForge, DesignForge or DiagramForge.

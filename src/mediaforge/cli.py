@@ -36,7 +36,7 @@ def _common(parser: argparse.ArgumentParser) -> None:
 
 def _books(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("books", nargs="+", help="book repositories: paths, or names under sources.books")
-    parser.add_argument("--kind", default="trailer", help="the video under video/ (default: trailer)")
+    parser.add_argument("--video", default="overview", help="the script folder under video/ (default: overview)")
     parser.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
 
 
@@ -61,8 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = commands.add_parser(
         "compose", help="write the HyperFrames project of a book video from its script and narration"
     )
-    sub.add_argument("book", help="the book repository (book.yaml, video/<kind>/script.md)")
-    sub.add_argument("--kind", default="trailer", help="the video under video/ (default: trailer)")
+    sub.add_argument("book", help="the book repository (book.yaml, video/<folder>/script.md)")
+    sub.add_argument("--video", default="overview", help="the script folder under video/ (default: overview)")
     sub.add_argument("--narration", required=True, help="the narration folder (timings.json, narration.wav)")
     sub.add_argument("--out", required=True, help="the project folder to write (index.html, fonts, audio)")
     _common(sub)
@@ -143,24 +143,29 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = doctor(settings=load(root)[0], root=root, tools=pipeline.tools_folder())
         elif args.command == "compose":
             settings, _ = load(Path("."))
-            result = compose_command(Path(args.book), args.kind, Path(args.narration), Path(args.out), settings.output)
+            result = compose_command(Path(args.book), args.video, Path(args.narration), Path(args.out), settings.output)
         elif args.command in ("narrate", "podcast", "render", "build"):
             root = Path(args.root)
             overrides = {"voice": {"seed": args.seed}} if getattr(args, "seed", None) is not None else None
             settings, _ = load(root, overrides=overrides)
             if args.command == "narrate":
                 result = pipeline.narrate(
-                    args.books, settings, root=root, kind=args.kind, scenes=args.scenes,
+                    args.books, settings, root=root, video_dir=args.video, scenes=args.scenes,
                     allow_draft=args.allow_draft, mp3=not args.no_mp3, force=args.force,
                 )  # fmt: skip
             elif args.command == "build":
                 result = pipeline.build(
-                    args.books, settings, root=root, kind=args.kind, narration=not args.no_narrate, force=args.force
+                    args.books,
+                    settings,
+                    root=root,
+                    video_dir=args.video,
+                    narration=not args.no_narrate,
+                    force=args.force,
                 )
             elif args.command == "podcast":
-                result = pipeline.podcast(args.books, settings, root=root, kind=args.kind)
+                result = pipeline.podcast(args.books, settings, root=root, video_dir=args.video)
             else:
-                result = pipeline.render(args.books, settings, root=root, kind=args.kind, force=args.force)
+                result = pipeline.render(args.books, settings, root=root, video_dir=args.video, force=args.force)
         elif args.command == "init":
             result = init_command(Path(args.root), force=args.force)
         elif args.command == "config":

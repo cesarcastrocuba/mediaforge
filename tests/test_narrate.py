@@ -15,11 +15,12 @@ TOOL = Path(__file__).resolve().parents[1] / "tools" / "narrate"
 
 SCRIPT = """---
 book: example-handbook
-kind: trailer
+subject:
+  kind: overview
 status: approved
 ---
 
-# Example Handbook: trailer
+# Example Handbook: overview
 
 Only the spoken text is narrated.
 
@@ -43,7 +44,7 @@ The handbook is free to read online.
 
 def test_parse_reads_front_matter_fields_and_spoken_text():
     script = scriptmd.parse(SCRIPT)
-    assert script.meta == {"book": "example-handbook", "kind": "trailer", "status": "approved"}
+    assert script.meta == {"book": "example-handbook", "subject.kind": "overview", "status": "approved"}
     assert [scene.title for scene in script.scenes] == ["Title", "Close"]
     first = script.scenes[0]
     assert first.fields["visual"] == "the title, in the book's theme"
@@ -161,7 +162,7 @@ def test_podcast_measures_then_normalizes_to_the_podcast_loudness():
     measured = podcast.parse_measurement(stderr)
     assert measured["input_i"] == "-21.30"
     assert podcast.loudnorm().endswith(":print_format=json")
-    command = podcast.encode_command("ffmpeg", Path("n.wav"), Path("n.mp3"), measured, {"title": "A: trailer"})
+    command = podcast.encode_command("ffmpeg", Path("n.wav"), Path("n.mp3"), measured, {"title": "A: overview"})
     second = command[command.index("-af") + 1]
     assert (
         second.startswith("acompressor=")
@@ -169,6 +170,33 @@ def test_podcast_measures_then_normalizes_to_the_podcast_loudness():
         and "measured_I=-21.30" in second
         and "linear=true" in second
     )
-    assert command[-3:] == ["-metadata", "title=A: trailer", "n.mp3"]
+    assert command[-3:] == ["-metadata", "title=A: overview", "n.mp3"]
     with pytest.raises(ValueError, match="no loudnorm"):
         podcast.parse_measurement("no json here")
+
+
+@pytest.mark.parametrize(
+    ("meta", "problem"),
+    [
+        ({"subject.kind": "overview"}, ""),
+        ({"subject.kind": "chapter", "subject.source": "manuscript/chapters/ch01.qmd"}, ""),
+        ({"subject.kind": "case", "subject.companion": "bank-onboarding"}, ""),
+        ({}, "subject.kind is missing"),
+        ({"subject.kind": "trailer"}, "subject.kind is 'trailer'"),
+        ({"subject.kind": "appendix"}, "needs subject.source"),
+        ({"subject.kind": "document"}, "needs subject.companion"),
+    ],
+)
+def test_every_script_says_what_it_covers(meta: dict[str, str], problem: str) -> None:
+    problems = scriptmd.subject_problems(meta)
+    assert (problem in problems[0]) if problem else problems == []
+
+
+def test_nested_front_matter_reads_as_dotted_keys() -> None:
+    text = "---\nbook: b\nsubject:\n  kind: chapter\n  source: ch01.qmd\nstatus: approved\n---\n\n## 1. A\n\nText.\n"
+    assert scriptmd.parse(text).meta == {
+        "book": "b",
+        "subject.kind": "chapter",
+        "subject.source": "ch01.qmd",
+        "status": "approved",
+    }

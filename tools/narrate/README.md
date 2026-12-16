@@ -32,7 +32,8 @@ mediaforge narrate software --scenes 3 --seed 2            # narrate one scene a
 mediaforge podcast software                                # the MP3 again, without narrating
 ```
 
-Output, per book, in `<output.folder>/<book>/`: `narration.wav` (24 kHz mono, PerTh watermarked), `narration.mp3`
+Output, per video, in `<output.folder>/<book>/<video>/` (`<video>` is the script's folder under
+`video/`, such as `overview`): `narration.wav` (24 kHz mono, PerTh watermarked), `narration.mp3`
 (when FFmpeg is installed),
 `scene-NN.wav`, `timings.json` (start and end of every scene and sentence), `captions.vtt`,
 `metrics.json` and `qa.json` (word error rate per scene).

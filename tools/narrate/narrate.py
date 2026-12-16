@@ -2,7 +2,7 @@
 
 Runs inside the Chatterbox virtual environment, on the Owner's GPU (MF-DEC-004)::
 
-    python narrate.py --script <book>/video/trailer/script.md --ref <recordings>/en-02.wav --out out
+    python narrate.py --script <book>/video/overview/script.md --ref <recordings>/en-02.wav --out out/<book>/overview
 
 Sentences are generated in takes of one to a few sentences (short enough that the model does not
 repeat or cut, long enough to keep its intonation across sentences). Each take keeps its breath
@@ -251,7 +251,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--script", type=Path, required=True, help="video script (script.md)")
     parser.add_argument("--ref", type=Path, required=True, help="reference recording (WAV)")
-    parser.add_argument("--out", type=Path, default=Path("out"))
+    parser.add_argument("--out", type=Path, required=True, help="the video's output folder")
     parser.add_argument("--scenes", default="", help="comma-separated scene numbers to regenerate (default: all)")
     parser.add_argument("--seed", type=int, default=1, help="change it for another take of the same text")
     parser.add_argument("--revision", default="main", help="the model repository commit to load (default: main)")
@@ -263,7 +263,7 @@ def main() -> int:
     if script.meta.get("status") != "approved" and not args.allow_draft:
         raise SystemExit(f"{args.script} is not approved (status: {script.meta.get('status')})")
     book = script.meta.get("book") or args.script.parents[2].name
-    out = args.out / book
+    out = args.out
     out.mkdir(parents=True, exist_ok=True)
     wanted = {int(n) for n in args.scenes.split(",") if n.strip()} or {s.number for s in script.scenes}
 

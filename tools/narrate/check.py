@@ -89,7 +89,7 @@ def normalize(expected: str, heard: str) -> tuple[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, required=True, help="the book's output folder (out/<book>)")
+    parser.add_argument("--out", type=Path, required=True, help="the video's output folder (out/<book>/<video>)")
     parser.add_argument("--device", default="cpu", help="cuda or cpu")
     parser.add_argument("--max-wer", type=float, default=0.05)
     args = parser.parse_args()

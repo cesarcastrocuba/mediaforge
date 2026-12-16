@@ -15,11 +15,12 @@ from mediaforge.config import Output, Settings, Sources, Voice
 
 SCRIPT = """---
 book: example-handbook
-kind: trailer
+subject:
+  kind: overview
 status: approved
 ---
 
-# Example Handbook: trailer
+# Example Handbook: overview
 
 ## 1. Title
 
@@ -60,7 +61,7 @@ class Fake:
         if self.fail and self.fail in joined:
             return 1
         if "narrate.py" in joined:
-            out = Path(command[command.index("--out") + 1]) / "example-handbook"
+            out = Path(command[command.index("--out") + 1])
             out.mkdir(parents=True, exist_ok=True)
             (out / "narration.wav").write_bytes(b"RIFF")
             (out / "timings.json").write_text(json.dumps(TIMINGS), encoding="utf-8")
@@ -77,8 +78,8 @@ class Fake:
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     book = tmp_path / "books" / "handbook-example-architecture"
-    (book / "video" / "trailer").mkdir(parents=True)
-    (book / "video" / "trailer" / "script.md").write_text(SCRIPT, encoding="utf-8")
+    (book / "video" / "overview").mkdir(parents=True)
+    (book / "video" / "overview" / "script.md").write_text(SCRIPT, encoding="utf-8")
     (book / "book.yaml").write_text(BOOK, encoding="utf-8")
     (tmp_path / "voice.wav").write_bytes(b"RIFF")
     monkeypatch.setenv("HOME", str(tmp_path))  # the HyperFrames cache of the render steps
@@ -133,9 +134,9 @@ def test_narrate_checks_and_retakes_failing_scenes_with_another_seed(project: Pa
         "requirements-whisper.txt",
     ]
     mp3 = next(c for c in fake.commands if c[1].endswith("podcast.py"))
-    assert mp3[mp3.index("--title") + 1] == "Example Handbook: trailer"
+    assert mp3[mp3.index("--title") + 1] == "Example Handbook: overview"
     assert mp3[mp3.index("--comment") + 1] == Settings().publish.disclosure
-    out = project / "mediaforge-out" / "example-handbook"
+    out = project / "mediaforge-out" / "example-handbook" / "overview"
     assert result.artifacts == [str(out.resolve() / "narration.wav"), str(out.resolve() / "narration.mp3")]
 
 
@@ -147,7 +148,7 @@ def test_narrate_warns_when_scenes_still_fail_after_every_attempt(project: Path)
 
 
 def test_render_composes_renders_levels_and_cleans_up(project: Path) -> None:
-    out = project / "mediaforge-out" / "example-handbook"
+    out = project / "mediaforge-out" / "example-handbook" / "overview"
     out.mkdir(parents=True)
     (out / "narration.wav").write_bytes(b"RIFF")
     (out / "timings.json").write_text(json.dumps(TIMINGS), encoding="utf-8")
@@ -164,7 +165,7 @@ def test_render_composes_renders_levels_and_cleans_up(project: Path) -> None:
 
 
 def test_render_reports_the_failed_step(project: Path) -> None:
-    out = project / "mediaforge-out" / "example-handbook"
+    out = project / "mediaforge-out" / "example-handbook" / "overview"
     out.mkdir(parents=True)
     (out / "narration.wav").write_bytes(b"RIFF")
     (out / "timings.json").write_text(json.dumps(TIMINGS), encoding="utf-8")
@@ -235,7 +236,7 @@ def test_missing_tools_and_inputs_are_reported(project: Path, monkeypatch: pytes
     settings = _settings(project)
     podcast = pipeline.podcast(["example", "other"], settings, root=project, runner=Fake())
     assert [p.code for p in podcast.problems] == ["missing-input", "bad-input"]
-    out = project / "mediaforge-out" / "example-handbook"
+    out = project / "mediaforge-out" / "example-handbook" / "overview"
     out.mkdir(parents=True)
     (out / "narration.wav").write_bytes(b"RIFF")
     failed = pipeline.podcast(["example"], settings, root=project, runner=Fake(fail="podcast.py"))
@@ -280,7 +281,7 @@ def test_build_narrates_then_renders(project: Path) -> None:
     scripts = [Path(c[1]).name for c in fake.commands if len(c) > 1 and c[1].endswith(".py")]
     assert scripts == ["narrate.py", "check.py", "podcast.py"]
     assert any(
-        c[1:3] == ["render", str((project / "mediaforge-out" / "example-handbook" / "project").resolve())]
+        c[1:3] == ["render", str((project / "mediaforge-out" / "example-handbook" / "overview" / "project").resolve())]
         for c in fake.commands
     )
     assert result.artifacts[-3].endswith("video.mp4")

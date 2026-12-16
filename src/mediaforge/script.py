@@ -1,8 +1,9 @@
-"""Read a video script (``video/<kind>/script.md`` in a book) and time its captions.
+"""Read a video script (``video/<folder>/script.md`` in a book) and time its captions.
 
 Standard library only and Python 3.12 syntax: ``tools/narrate`` imports it from the checkout.
 
-A script has YAML-style front matter (``key: value`` lines), then one ``## N. Title`` section per
+A script has YAML-style front matter (``key: value`` lines, and one level of nesting read as
+``parent.key``, such as ``subject.kind``), then one ``## N. Title`` section per
 scene: ``- key: value`` bullets (layout, visual, source) and the spoken text as plain paragraphs.
 Only the spoken text is narrated and captioned.
 """
@@ -42,10 +43,17 @@ def parse(markdown: str) -> Script:
     start = 0
     if lines and lines[0].strip() == "---":
         end = lines.index("---", 1)
+        parent = ""
         for line in lines[1:end]:
             key, _, value = line.partition(":")
-            if key.strip():
-                meta[key.strip()] = value.strip()
+            if not key.strip():
+                continue
+            nested = line.startswith((" ", "\t")) and parent
+            name = f"{parent}.{key.strip()}" if nested else key.strip()
+            if not nested:
+                parent = key.strip() if not value.strip() else ""
+            if value.strip():
+                meta[name] = value.strip()
         start = end + 1
 
     scenes: list[Scene] = []
@@ -142,3 +150,19 @@ def webvtt(sentences: list[tuple[float, float, str]]) -> str:
             cues += [f"{timestamp(at)} --> {timestamp(until)}", chunk, ""]
             at = until
     return "\n".join(cues)
+
+
+SUBJECTS = ("overview", "chapter", "appendix", "case", "document")  # MF-DEC-012
+
+
+def subject_problems(meta: dict[str, str]) -> list[str]:
+    """What is wrong with the script's ``subject`` (MF-DEC-012); empty when it is fine."""
+    kind = meta.get("subject.kind", "")
+    if kind not in SUBJECTS:
+        found = f"is {kind!r}" if kind else "is missing"
+        return [f"subject.kind {found}: one of {', '.join(SUBJECTS)}"]
+    if kind in ("chapter", "appendix") and not meta.get("subject.source"):
+        return [f"a {kind} video needs subject.source, the manuscript file it covers"]
+    if kind in ("case", "document") and not meta.get("subject.companion"):
+        return [f"a {kind} video needs subject.companion, its slug in xrefs.lock.json"]
+    return []

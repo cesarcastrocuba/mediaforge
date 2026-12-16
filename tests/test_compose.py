@@ -10,7 +10,8 @@ from mediaforge.compose import INTRO, OUTRO, Item, parse_items, read_book, time_
 
 SCRIPT = """---
 book: example-handbook
-kind: trailer
+subject:
+  kind: overview
 status: approved
 ---
 
@@ -40,8 +41,8 @@ repository:
 
 def _inputs(tmp_path: Path, script: str = SCRIPT) -> tuple[Path, Path]:
     book = tmp_path / "book"
-    (book / "video" / "trailer").mkdir(parents=True)
-    (book / "video" / "trailer" / "script.md").write_text(script, encoding="utf-8")
+    (book / "video" / "overview").mkdir(parents=True)
+    (book / "video" / "overview" / "script.md").write_text(script, encoding="utf-8")
     (book / "book.yaml").write_text(BOOK, encoding="utf-8")
     narration = tmp_path / "narration"
     narration.mkdir()
@@ -141,3 +142,9 @@ def test_compose_refuses_drafts_and_unknown_layouts(tmp_path: Path):
     assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(tmp_path / "a")]) == 1
     book, narration = _inputs(tmp_path / "b", SCRIPT.replace("layout: diagram", "layout: poster"))
     assert cli.main(["compose", str(book), "--narration", str(narration), "--out", str(tmp_path / "c")]) == 1
+
+
+def test_compose_refuses_a_script_without_a_subject(tmp_path: Path) -> None:
+    book, narration = _inputs(tmp_path, SCRIPT.replace("subject:\n  kind: overview\n", ""))
+    result = cli.compose_command(book, "overview", narration, tmp_path / "project")
+    assert [p.code for p in result.problems] == ["bad-subject"]
