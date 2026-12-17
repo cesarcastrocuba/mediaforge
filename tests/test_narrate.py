@@ -104,18 +104,36 @@ def test_speech_span_leaves_out_stray_noises_but_keeps_pauses_and_short_words():
     # Breath before, two words with a comma pause, then a mouth click after the last word.
     levels = silence * 20 + breath * 5 + silence * 10 + speech * 50 + silence * 30 + speech * 40
     levels += silence * 15 + breath * 6 + silence * 20
-    assert narrate.speech_span(levels) == (35, 155)
+    # Only the short sounds (breath and click) are noise-like; words are voiced.
+    assert narrate.speech_span(levels, lambda start, end: end - start <= 25) == (35, 155)
     # A short loud word at the end is speech, not a stray noise.
     assert narrate.speech_span(speech * 50 + silence * 10 + speech * 8 + silence * 5) == (0, 68)
     # A quiet, short final syllable that is voiced, not noise, is kept.
     syllable = levels[:155] + silence * 4 + breath * 20 + silence * 10
     assert narrate.speech_span(syllable, lambda start, end: False) == (20, 179)
-    assert narrate.speech_span(syllable, lambda start, end: True) == (35, 155)
+    assert narrate.speech_span(syllable, lambda start, end: end - start <= 25) == (35, 155)
     # A faint short sound is dropped even when it sounds voiced.
     faint = levels[:155] + silence * 4 + [-50.0] * 10 + silence * 10
     assert narrate.speech_span(faint, lambda start, end: False) == (20, 155)
     # A take that is only a quiet sound keeps it.
     assert narrate.speech_span(silence * 5 + breath * 5 + silence * 5) == (5, 10)
+
+
+def test_speech_span_drops_a_loud_breath_after_the_last_word():
+    narrate = _narrate()
+    silence, speech, loud_breath = [-90.0], [-15.0], [-21.0]
+    # The chapter 1 tail: the last word, half a second of silence, then 0.35 s of breath as loud as speech.
+    levels = speech * 80 + silence * 50 + loud_breath * 35 + silence * 2
+    assert narrate.speech_span(levels, lambda start, end: True) == (0, 80)
+    # Faint leftovers between the word and the breath do not shorten the silence (chapter 1 scene 5).
+    leftovers = speech * 80 + silence * 30 + [-55.0] * 10 + silence * 8 + loud_breath * 39 + silence * 2
+    assert narrate.speech_span(leftovers, lambda start, end: True) == (0, 80)
+    # A voiced sound there is a word and stays.
+    assert narrate.speech_span(levels, lambda start, end: False) == (0, 165)
+    # A noise-like sound right after the word (a final "s") is no breath.
+    assert narrate.speech_span(speech * 80 + silence * 5 + loud_breath * 20, lambda start, end: True) == (0, 105)
+    # A long sound after the pause is speech, whatever it sounds like.
+    assert narrate.speech_span(speech * 80 + silence * 50 + loud_breath * 70, lambda start, end: True) == (0, 200)
 
 
 def test_the_gpu_scripts_parse():

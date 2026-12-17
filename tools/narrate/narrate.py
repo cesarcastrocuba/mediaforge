@@ -64,6 +64,11 @@ NOISE_FLATNESS, NOISE_CENTROID_HZ = 0.08, 1500.0
 # Even a voiced-sounding short sound this far below the loudest frame is no word ("-ten" of
 # "forgotten" was 19 dB below; the faint leftovers at joins were 32 to 50 dB below).
 FAINT_BELOW_DB = 28.0
+# A breath after the last word can be as loud as speech and longer than STRAY_SECONDS (the chapter 1
+# video: 0.35 s at -20.5 dB RMS, 0.5 s of silence after the word). A noise-like sound at the end of a
+# take, after at least BREATH_GAP of silence and no longer than BREATH_SECONDS, is such a breath,
+# however loud: a final word or syllable follows its word without a pause that long.
+BREATH_GAP, BREATH_SECONDS = 0.3, 0.6
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0
@@ -82,7 +87,8 @@ def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda 
     """First and past-the-end frame of the speech in a take, given each frame's level in dB.
 
     Frames above the floor form sounds, split by gaps of at least ``GAP``; short, quiet sounds at
-    either end that ``noisy(start, end)`` finds noise-like are stray noises and are left out.
+    either end that ``noisy(start, end)`` finds noise-like are stray noises and are left out, and so
+    is a noise-like sound after the last word that follows a long silence (a breath), however loud.
     """
     peak = max(levels)
     gap = max(1, round(GAP / FRAME))
@@ -106,7 +112,16 @@ def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda 
             return False
         return loudest < peak - FAINT_BELOW_DB or noisy(start, end)
 
-    while len(sounds) > 1 and stray(sounds[-1]):
+    def breath(sound: list[int], before: list[list[int]]) -> bool:
+        # The silence is measured from the last word: faint leftovers in between do not count.
+        words = [b for b in before if max(levels[b[0] : b[1]]) >= peak - FAINT_BELOW_DB]
+        if not words:
+            return False
+        start, end = sound
+        apart = (start - words[-1][1]) * FRAME >= BREATH_GAP
+        return apart and (end - start) * FRAME <= BREATH_SECONDS and noisy(start, end)
+
+    while len(sounds) > 1 and (stray(sounds[-1]) or breath(sounds[-1], sounds[:-1])):
         sounds.pop()
     while len(sounds) > 1 and stray(sounds[0]):
         sounds.pop(0)
