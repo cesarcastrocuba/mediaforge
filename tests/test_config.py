@@ -34,7 +34,13 @@ def test_later_sources_win(tmp_path: Path):
 
 @pytest.mark.parametrize(
     "text",
-    ["[colour]\nx = 1\n", "[voice]\nvoice = 'x'\n", "[output]\nfps = 'fast'\n", "[publish]\ndisclosure = ' '\n"],
+    [
+        "[colour]\nx = 1\n",
+        "[voice]\nvoice = 'x'\n",
+        "[output]\nfps = 'fast'\n",
+        "[publish]\ndisclosure = ' '\n",
+        "[sources]\nkind = 'folder'\n",
+    ],
 )
 def test_bad_settings_are_refused(tmp_path: Path, text: str):
     (tmp_path / PROJECT_FILE).write_text(text, encoding="utf-8")

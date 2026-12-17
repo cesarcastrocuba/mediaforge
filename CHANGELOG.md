@@ -15,6 +15,11 @@ use semantic versioning.
   come from the image named after the figure in any folder, `.png` or `.svg`.
 - `sources.kind` (only `repository` today; any other value is refused) and
   `sources.repositories`, the folder of the source repositories.
+- `docs/sources.md` (Sources in the site's Guides menu): the reference of the source descriptor.
+
+### Fixed
+
+- The pipeline tests no longer read the user's own `config.toml` (`APPDATA`, `XDG_CONFIG_HOME`).
 
 ### Changed
 

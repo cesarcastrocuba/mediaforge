@@ -117,7 +117,7 @@ A video of one file of the repository, such as a lesson, is a `topic` video (`su
 `mediaforge.yaml`, a handbook's `book.yaml` is read instead, so the handbooks need nothing new. Only
 Git repositories are sources today (`sources.kind = "repository"`): each video records the commit
 it was made from, the script is approved in a pull request and the files go to the repository's
-release.
+release. [Sources](sources.md) is the full reference.
 
 ## When something fails
 
