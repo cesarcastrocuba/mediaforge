@@ -6,7 +6,8 @@ A ``figure`` scene names one of the book's Graphviz figures and a reveal plan::
     - figure: ch03-add-loop
     - reveal: d n1 @driver | s @solution | i n2 @instantiate | v @verify | adr @record
 
-``figure`` is the source's name in ``assets/diagrams/src/`` (without ``.dot``). ``reveal`` lists
+``figure`` is the source's name in the repository's figure folder (``assets/diagrams/src/`` in a
+book, ``figures.folder`` in ``mediaforge.yaml``; MF-DEC-015), without ``.dot``. ``reveal`` lists
 the steps, separated by ``|``: the parts that appear (node names, ``a->b`` for an edge, as
 ``diagramforge reveal <file>`` lists them) and, after ``@``, the spoken word at which they appear
 (without a cue the steps are spread over the scene). DiagramForge draws the figure in the book's
@@ -15,8 +16,8 @@ comes with the later of its ends, a cluster with its first node, and a node the 
 there from the start. MediaForge only decides when each step shows. The figure is never copied:
 it is drawn from the book's source at render time, so it changes when the book changes.
 
-The figure's number and title come from the chapter that ``subject.source`` names, from the image
-whose path ends in ``rendered/<figure>.png``.
+The figure's number and title come from the file that ``subject.source`` names, from the image
+whose file is ``<figure>.png`` or ``<figure>.svg`` (``rendered/<figure>.png`` in a book).
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from diagramforge import graphviz, reveal
+
+from . import source as sources
 
 SOURCES = Path("assets") / "diagrams" / "src"
 # A figure on a screen is read from afar and only for a few seconds: the book's house style with
@@ -67,29 +70,35 @@ def parse_reveal(text: str) -> list[Step]:
 
 
 def source(repo: Path, name: str) -> Path:
-    return repo / SOURCES / f"{name}.dot"
+    """The Graphviz source of ``name`` in the source repository at ``repo`` (its figure folder)."""
+    return sources.read(repo).figure(name) if sources.is_source(repo) else repo / SOURCES / f"{name}.dot"
 
 
 def caption(chapter: str, name: str) -> tuple[str, str]:
     """The number and title of the figure drawn from ``name`` in a chapter's Markdown."""
-    image = re.compile(r"!\[(?:Figure\s+([\w.]+)\s*[—–-]+\s*)?([^\]]*)\]\([^)]*rendered/" + re.escape(name) + r"\.png")
+    # The image whose file is the figure's name, in any folder (a book's ``rendered/<name>.png``).
+    image = re.compile(
+        r"!\[(?:Figure\s+([\w.]+)\s*[—–-]+\s*)?([^\]]*)\]\((?:[^)]*/)?" + re.escape(name) + r"\.(?:png|svg)"
+    )
     found = image.search(chapter)
     return (found.group(1) or "", found.group(2).strip()) if found else ("", "")
 
 
-def load(repo: Path, name: str, plan: str, prefix: str, chapter: Path | None = None) -> Figure:
-    """The figure ``name`` of the book at ``repo``, staged by ``plan`` (a ``reveal`` bullet)."""
-    path = source(repo, name)
+def load(origin: sources.Source, name: str, plan: str, prefix: str, chapter: Path | None = None) -> Figure:
+    """The figure ``name`` of a source repository, staged by ``plan`` (a ``reveal`` bullet)."""
+    path = origin.figure(name)
     if not path.is_file():
         raise ValueError(f"figure {name!r}: {path} not found")
     steps = parse_reveal(plan)
     if not steps:
         raise ValueError(f"figure {name!r} needs a reveal: bullet with at least one step")
     try:
-        book = graphviz.Book(repo)
-        drawn = graphviz.svg(path.read_text(encoding="utf-8"), {**graphviz.STYLES[book.style_name()], **ON_SCREEN})
+        style = graphviz.STYLES[origin.style()]
+        drawn = graphviz.svg(path.read_text(encoding="utf-8"), {**style, **ON_SCREEN})
         staged = reveal.stage(drawn, [step.names for step in steps])
     except reveal.RevealError as error:
+        raise ValueError(f"figure {name!r}: {error}") from error
+    except sources.SourceError as error:
         raise ValueError(f"figure {name!r}: {error}") from error
     except RuntimeError as error:  # Graphviz missing or failing
         raise ValueError(f"figure {name!r}: {error}") from error

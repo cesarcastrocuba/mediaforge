@@ -17,7 +17,7 @@ use the blind test's exact pins (`../voice-blindtest/requirements-*.txt`).
 
 `mediaforge narrate` runs these scripts on Windows, Linux or macOS, with the settings of
 `mediaforge.toml` (MF-DEC-013): `voice.reference` (your WAV, read in place) and `voice.consent`
-are required, `sources.books` says where the book repositories are and `output.folder` where the
+are required, `sources.repositories` says where the source repositories are and `output.folder` where the
 files go. It creates the two environments with uv in the user's cache folder (or `output.cache`),
 narrates each book, checks it with `check.py`, narrates again with the next seed only the scenes
 above `quality.max_wer` (up to `quality.attempts` takes in all) and exports the MP3 when FFmpeg is
@@ -27,7 +27,7 @@ reference recording, voice settings and tools did not change is not narrated aga
 `metrics.json` records the commit used (`model_revision`), which is the value to pin.
 
 ```sh
-mediaforge narrate solutions software enterprise           # names under sources.books, or paths
+mediaforge narrate solutions software enterprise           # names under sources.repositories, or paths
 mediaforge narrate software --scenes 3 --seed 2            # narrate one scene again
 mediaforge podcast software                                # the MP3 again, without narrating
 ```

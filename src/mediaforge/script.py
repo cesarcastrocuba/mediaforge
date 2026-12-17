@@ -270,7 +270,7 @@ def webvtt_words(sentences: list[str], words: list[Word], linger: float = 0.4) -
     return "\n".join(cues)
 
 
-SUBJECTS = ("overview", "chapter", "appendix", "case", "document")  # MF-DEC-012
+SUBJECTS = ("overview", "chapter", "appendix", "topic", "case", "document")  # MF-DEC-012, MF-DEC-015
 
 
 def subject_problems(meta: dict[str, str]) -> list[str]:
@@ -279,8 +279,8 @@ def subject_problems(meta: dict[str, str]) -> list[str]:
     if kind not in SUBJECTS:
         found = f"is {kind!r}" if kind else "is missing"
         return [f"subject.kind {found}: one of {', '.join(SUBJECTS)}"]
-    if kind in ("chapter", "appendix") and not meta.get("subject.source"):
-        return [f"a {kind} video needs subject.source, the manuscript file it covers"]
+    if kind in ("chapter", "appendix", "topic") and not meta.get("subject.source"):
+        return [f"a {kind} video needs subject.source, the file it covers"]
     if kind in ("case", "document") and not meta.get("subject.companion"):
         return [f"a {kind} video needs subject.companion, its slug in xrefs.lock.json"]
     return []

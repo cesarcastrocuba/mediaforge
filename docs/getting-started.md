@@ -1,6 +1,8 @@
 # Getting started
 
-This guide takes you from a fresh machine to a validated video of one book. MediaForge runs on
+This guide takes you from a fresh machine to a validated video of one source repository: a
+handbook, as here, or any repository that describes itself in `mediaforge.yaml`
+([below](#use-your-own-repository)). MediaForge runs on
 Windows, macOS and Linux; narration wants an NVIDIA GPU with 8 GB or more (MF-DEC-004) and falls
 back to the CPU, much more slowly.
 
@@ -12,10 +14,10 @@ back to the CPU, much more slowly.
 | Git | Book repositories, status and release checks | `winget install Git.Git` |
 | FFmpeg | Loudness, poster, podcast MP3 | `winget install Gyan.FFmpeg`, `brew install ffmpeg` |
 | Node.js 22.19 or newer and npm | HyperFrames, the renderer | `winget install OpenJS.NodeJS.LTS`, `brew install node` |
-| Graphviz (optional) | The book's figures in chapter videos | `winget install Graphviz.Graphviz`, `brew install graphviz` |
-| GitHub CLI (optional) | `publish` uploads to the book's release | `winget install GitHub.cli`, `brew install gh` |
+| Graphviz (optional) | The figures of `figure` scenes | `winget install Graphviz.Graphviz`, `brew install graphviz` |
+| GitHub CLI (optional) | `publish` uploads to the source repository's release | `winget install GitHub.cli`, `brew install gh` |
 
-## 2. Get MediaForge and the books
+## 2. Get MediaForge and a source repository
 
 ```bash
 git clone https://github.com/cesarcastrocuba/mediaforge.git
@@ -24,8 +26,8 @@ cd mediaforge
 uv sync
 ```
 
-Keep the book repositories side by side in one folder: MediaForge finds a book by its folder
-name or by a word of it (`solutions` finds `handbook-solutions-architecture`).
+Keep the source repositories side by side in one folder: MediaForge finds one by its folder name
+or by a word of it (`solutions` finds `handbook-solutions-architecture`).
 
 ## 3. Configure
 
@@ -38,7 +40,7 @@ same values in your user `config.toml` instead:
 
 ```toml
 [sources]
-books = "C:/GitHub"            # the folder that holds the book repositories
+repositories = "C:/GitHub"     # the folder that holds the source repositories
 
 [voice]
 reference = "C:/voice/en-02.wav"   # a clean WAV of your own voice, never in a public repository
@@ -81,9 +83,41 @@ uv run mediaforge publish solutions          # says what it would upload
 uv run mediaforge publish solutions --yes    # uploads to the book's GitHub release
 ```
 
-`publish` validates again, uploads the files to the book's release, and writes
-`media.lock.json` and the podcast feed in the book repository ([`media.lock.json`](media-lock.md)).
+`publish` validates again, uploads the files to the source repository's release, and writes
+`media.lock.json` and the podcast feed in the source repository ([`media.lock.json`](media-lock.md)).
 Without `--yes` nothing leaves your machine.
+
+## Use your own repository
+
+MediaForge is not tied to the handbooks (MF-DEC-015). Any Git repository becomes a source with a
+`mediaforge.yaml` at its root and scripts at `video/<folder>/script.md`:
+
+```yaml
+title: "Platform Engineering Course"
+summary: "Ten short lessons on building an internal platform."
+repository: "https://github.com/acme/platform-course"   # where publish uploads
+site: "https://acme.github.io/platform-course/"          # optional: shown by the closing scene
+language: en
+figures:
+  folder: diagrams        # Graphviz sources of figure scenes (default assets/diagrams/src)
+  style: transparent      # a DiagramForge house style: transparent (default) or classic
+```
+
+| Key | Meaning |
+| --- | --- |
+| `title` | Required: the name shown by the title and closing scenes and the footer |
+| `summary` | The line under the title of an overview |
+| `repository` | `owner/name` or its GitHub URL: `publish` uploads to its releases |
+| `site` | The address shown at the end; by default the repository's GitHub Pages address |
+| `language` | The content's language |
+| `figures.folder`, `figures.style` | Where figure scenes find their `.dot` sources, and the DiagramForge style they are drawn in |
+
+A video of one file of the repository, such as a lesson, is a `topic` video (`subject.kind: topic`,
+`subject.source: lessons/02-golden-paths.md`); see [the script format](script-format.md). Without
+`mediaforge.yaml`, a handbook's `book.yaml` is read instead, so the handbooks need nothing new. Only
+Git repositories are sources today (`sources.kind = "repository"`): each video records the commit
+it was made from, the script is approved in a pull request and the files go to the repository's
+release.
 
 ## When something fails
 

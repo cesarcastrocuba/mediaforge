@@ -90,7 +90,9 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _settings(root: Path, **voice: str) -> Settings:
     values = {"reference": "voice.wav", "consent": "My own voice, my consent.", "model_revision": "abc123", **voice}
-    return Settings(sources=Sources(books="books"), voice=Voice(**values), output=Output(cache=str(root / "cache")))
+    return Settings(
+        sources=Sources(repositories="books"), voice=Voice(**values), output=Output(cache=str(root / "cache"))
+    )
 
 
 def test_books_are_found_by_path_folder_or_name_part(project: Path) -> None:
@@ -99,7 +101,7 @@ def test_books_are_found_by_path_folder_or_name_part(project: Path) -> None:
     assert pipeline.find_book(str(repo), settings, project) == repo
     assert pipeline.find_book("handbook-example-architecture", settings, project) == repo
     assert pipeline.find_book("example", settings, project) == repo
-    with pytest.raises(ValueError, match="no book 'other'"):
+    with pytest.raises(ValueError, match="no source 'other'"):
         pipeline.find_book("other", settings, project)
 
 
@@ -213,7 +215,7 @@ def test_a_name_matching_several_books_is_refused(project: Path) -> None:
     other = project / "books" / "example-two"
     other.mkdir()
     (other / "book.yaml").write_text(BOOK, encoding="utf-8")
-    with pytest.raises(ValueError, match="several books"):
+    with pytest.raises(ValueError, match="several repositories"):
         pipeline.find_book("example", _settings(project), project)
 
 
