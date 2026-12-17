@@ -47,6 +47,7 @@ class Output:
     intro: float = 1.2  # seconds of title before the narration
     outro: float = 1.5  # seconds the closing stays after the last word
     lead: float = 0.35  # seconds a scene appears before its first word
+    figure_effects: bool = True  # figures: nodes pop in, edges draw; false: each part fades in
     poster_at: float = 4.0
     loudness: float = -16.0  # LUFS, video and podcast
     true_peak: float = -1.5  # dBTP
@@ -108,6 +109,13 @@ def user_file(environ: Mapping[str, str] | None = None) -> Path:
 
 def _coerce(value: Any, default: Any, where: str) -> Any:
     kind = type(default)
+    if isinstance(value, str) and kind is bool:
+        flag = value.strip().lower()
+        if flag in ("true", "1", "yes", "on"):
+            return True
+        if flag in ("false", "0", "no", "off"):
+            return False
+        raise ConfigError(f"{where}: {value!r} is not true or false")
     if isinstance(value, str) and kind is not str:
         try:
             return kind(value)
@@ -204,7 +212,8 @@ TEMPLATE_NOTES = {
     "voice": "The voice profile. reference: your WAV recording (keep it out of public repositories).\n"
     "# consent: who owns the voice and who allowed its use; MediaForge does not narrate without it.\n"
     "# model_revision: the commit of the model weights (metrics.json records the one used); pin it.",
-    "output": "Paths, picture and sound. Loudness in LUFS, true peak in dBTP.",
+    "output": "Paths, picture and sound. Loudness in LUFS, true peak in dBTP.\n"
+    "# figure_effects: false makes each part of a figure simply fade in (no pop, no drawn edges).",
     "quality": "A scene whose word error rate passes max_wer is narrated again, up to attempts times;\n"
     "# validate fails a video further than duration_tolerance from its target_seconds.",
     "brand": "The DesignForge theme of the scenes, and the series named above the title.",

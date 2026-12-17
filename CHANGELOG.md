@@ -19,7 +19,9 @@ use semantic versioning.
   `doctor` checks Graphviz's `dot` (optional: only `figure` scenes need it).
 - Figure entrances: a node pops in with a small overshoot and glows, an edge draws its line from
   tail to head and then shows its arrowhead, and parts that come in on the same step follow each
-  other by 0.15 s.
+  other by 0.15 s. `output.figure_effects = false` (or `MEDIAFORGE_OUTPUT_FIGURE_EFFECTS=false`)
+  turns them off: each part then simply fades in at its step's time.
+- Boolean settings read from environment variables accept true/false, 1/0, yes/no and on/off.
 
 ### Fixed
 

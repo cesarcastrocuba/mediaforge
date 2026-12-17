@@ -119,6 +119,16 @@ def test_staged_svg_times_every_part_and_glows_new_nodes() -> None:
     )
 
 
+def test_staged_svg_without_effects_fades_each_step_in_at_once() -> None:
+    svg = (
+        '<svg><g class="node" data-df-step="1" data-df-part="a"></g><g class="node" data-df-step="1" data-df-part="b"></g>'
+        '<g class="edge" data-df-step="1" data-df-part="a-&gt;b"><path d="M0,0"/></g></svg>'
+    )
+    staged = _staged_svg(figures.Figure("x", svg, []), {0: 0.5, 1: 2.0}, effects=False)
+    assert staged.count("reveal 0.6s cubic-bezier(.2,.7,.2,1) 2.00s both") == 3
+    assert "pop" not in staged and "draw" not in staged and "pathLength" not in staged
+
+
 def test_staged_svg_delays_are_on_the_videos_clock() -> None:
     # HyperFrames seeks animations on SVG elements on the video's clock, not the clip's.
     svg = '<svg><g class="node" data-df-step="1" data-df-part="a"></g></svg>'

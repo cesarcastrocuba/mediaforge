@@ -158,7 +158,7 @@ DRAW = 0.7  # seconds an edge's line takes to draw from its tail to its head
 EASE = "cubic-bezier(.2,.7,.2,1)"
 
 
-def _staged_svg(figure: figures.Figure, offsets: dict[int, float], origin: float = 0.0) -> str:
+def _staged_svg(figure: figures.Figure, offsets: dict[int, float], origin: float = 0.0, effects: bool = True) -> str:
     """The figure's SVG with every part's entrance at its step's time.
 
     ``offsets`` are on the scene's clock and ``origin`` is the scene's start in the video: the
@@ -170,7 +170,8 @@ def _staged_svg(figure: figures.Figure, offsets: dict[int, float], origin: float
     Parts that come in on the same step follow each other by ``STAGGER`` seconds, in the figure's
     order. A node pops in (a small overshoot) and glows; an edge draws its line from tail to head
     and its arrowhead appears when the line arrives; a cluster and the parts of step 0 fade in.
-    Every effect is a CSS animation with a fixed delay, so the renderer, which seeks the page's
+    With ``effects`` off (``output.figure_effects = false``) every part simply fades in at its
+    step's time, all at once. Every effect is a CSS animation with a fixed delay, so the renderer, which seeks the page's
     animations frame by frame, draws the same video every time.
     """
     seen: dict[int, int] = {}
@@ -178,14 +179,14 @@ def _staged_svg(figure: figures.Figure, offsets: dict[int, float], origin: float
     def entrance(tag: str, step: int) -> tuple[str, float, str]:
         order = seen.get(step, 0)
         seen[step] = order + 1
-        at = origin + offsets.get(step, offsets[0]) + (order * STAGGER if step else 0.0)
+        at = origin + offsets.get(step, offsets[0]) + (order * STAGGER if step and effects else 0.0)
         if 'class="node' in tag or 'data-df-kind="node"' in tag:
             kind = "node"
         elif 'class="edge' in tag or 'data-df-kind="edge"' in tag:
             kind = "edge"
         else:
             kind = "other"
-        if not step:
+        if not step or not effects:
             return f"reveal {ENTER}s {EASE} {at:.2f}s both", at, "other"
         if kind == "node":
             return f"pop {ENTER}s {EASE} {at:.2f}s both, glow 1.6s ease-out {at:.2f}s", at, kind
@@ -252,6 +253,7 @@ def scene_html(
     brand: Brand | None = None,
     disclosure: str = DISCLOSURE,
     figure: figures.Figure | None = None,
+    effects: bool = True,
 ) -> str:
     brand = brand or Brand()
     layout = scene.fields.get("layout", "list")
@@ -300,7 +302,7 @@ def scene_html(
             for index, step in enumerate(figure.steps, start=1):
                 offsets[index] = max(step.at - start, first + 0.4)
             body.append(
-                f'<div class="artwork" {_enter(first + 0.2, "fade")}>{_staged_svg(figure, offsets, start)}</div>'
+                f'<div class="artwork" {_enter(first + 0.2, "fade")}>{_staged_svg(figure, offsets, start, effects)}</div>'
             )
             label = f"Figure {figure.number} · {figure.title}" if figure.number else figure.title
             caption = scene.fields.get("caption", "") or label
@@ -468,6 +470,7 @@ def compose(
                 settings.brand,
                 settings.publish.disclosure,
                 drawn.get(scene.number),
+                output.figure_effects,
             )
         )
 
