@@ -17,6 +17,15 @@ use semantic versioning.
 - CoreForge `v0.20.1` everywhere it is pinned (its registry lists DiagramForge in MediaForge's stack).
 - DiagramForge `v0.5.0` is a dependency (`diagramforge.reveal`, `diagramforge.graphviz.svg`);
   `doctor` checks Graphviz's `dot` (optional: only `figure` scenes need it).
+- Figure entrances: a node pops in with a small overshoot and glows, an edge draws its line from
+  tail to head and then shows its arrowhead, and parts that come in on the same step follow each
+  other by 0.15 s.
+
+### Fixed
+
+- Figures were drawn whole from the start of their scene in the rendered video: HyperFrames seeks
+  CSS animations on SVG elements on the video's clock, not the clip's. The figure's delays are now
+  written on the video's clock and paused until the render seeks them.
 
 ### Changed
 

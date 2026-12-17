@@ -91,11 +91,45 @@ def test_steps_appear_on_their_cue_or_spread_in_order() -> None:
 def test_staged_svg_times_every_part_and_glows_new_nodes() -> None:
     svg = (
         '<svg viewBox="0 0 10 10"><g id="s-node1" class="node" data-df-step="1" data-df-part="a"></g>'
-        '<g id="s-edge1" class="edge" data-df-step="0" data-df-part="a-&gt;b"></g></svg>'
+        '<g id="s-node2" class="node" data-df-step="1" data-df-part="b"></g>'
+        '<g id="s-edge1" class="edge" data-df-step="1" data-df-part="a-&gt;b"><title>a-&gt;b</title>'
+        '<path fill="none" d="M0,0C1,1 2,2 3,3"/><polygon points="1,1 2,2 3,1"/></g>'
+        '<g id="s-node3" class="node" data-df-step="0" data-df-part="c"></g></svg>'
     )
     staged = _staged_svg(figures.Figure("x", svg, []), {0: 0.8, 1: 3.25})
-    assert 'data-df-part="a" style="animation: reveal 0.6s cubic-bezier(.2,.7,.2,1) 3.25s both, glow' in staged
-    assert 'data-df-part="a-&gt;b" style="animation: reveal 0.6s cubic-bezier(.2,.7,.2,1) 0.80s both"' in staged
+    # Nodes pop in and glow; parts of one step follow each other.
+    assert 'data-df-part="a" style="animation: pop 0.6s cubic-bezier(.2,.7,.2,1) 3.25s both, glow' in staged
+    assert 'data-df-part="b" style="animation: pop 0.6s cubic-bezier(.2,.7,.2,1) 3.40s both, glow' in staged
+    # An edge draws its line from tail to head, then shows its arrowhead.
+    assert (
+        'data-df-part="a-&gt;b" style="animation: fade 0.01s linear 3.55s both; animation-play-state: paused"' in staged
+    )
+    assert (
+        '<path pathLength="1" fill="none" d="M0,0C1,1 2,2 3,3" style="stroke-dasharray: 1; animation: draw 0.7s ease-in-out 3.55s both; animation-play-state: paused"/>'
+        in staged
+    )
+    assert (
+        '<polygon points="1,1 2,2 3,1" style="animation: fade 0.2s linear 4.15s both; animation-play-state: paused"/>'
+        in staged
+    )
+    # What is there from the start fades in, all at once.
+    assert (
+        'data-df-part="c" style="animation: reveal 0.6s cubic-bezier(.2,.7,.2,1) 0.80s both; animation-play-state: paused"'
+        in staged
+    )
+
+
+def test_staged_svg_delays_are_on_the_videos_clock() -> None:
+    # HyperFrames seeks animations on SVG elements on the video's clock, not the clip's.
+    svg = '<svg><g class="node" data-df-step="1" data-df-part="a"></g></svg>'
+    staged = _staged_svg(figures.Figure("x", svg, []), {0: 0.5, 1: 2.0}, origin=40.0)
+    assert "pop 0.6s cubic-bezier(.2,.7,.2,1) 42.00s both" in staged
+
+
+def test_staged_svg_is_the_same_every_time() -> None:
+    svg = '<svg><g class="node" data-df-step="1" data-df-part="a"></g><g class="edge" data-df-step="1" data-df-part="a-&gt;a"><path d="M0,0"/></g></svg>'
+    figure = figures.Figure("x", svg, [])
+    assert _staged_svg(figure, {0: 0.5, 1: 2.0}) == _staged_svg(figure, {0: 0.5, 1: 2.0})
 
 
 def _inputs(tmp_path: Path, script: str = SCRIPT) -> tuple[Path, Path]:
@@ -139,10 +173,10 @@ def test_compose_draws_the_books_figure_and_reveals_it(tmp_path: Path) -> None:
     assert (steps["req"], steps["dec"], steps["rev"], steps["dec-&gt;rev"]) == (1, 2, 3, 3)
     delays = {
         part: float(delay)
-        for part, delay in re.findall(r'data-df-part="([^"]+)" style="animation: reveal [^ ]+ [^ ]+ ([\d.]+)s', page)
+        for part, delay in re.findall(r'data-df-part="([^"]+)" style="animation: \w+ [^ ]+ [^ ]+ ([\d.]+)s', page)
     }
     assert delays["req"] < delays["dec"] < delays["rev"]
-    assert delays["dec-&gt;rev"] == delays["rev"]  # an edge comes with its later end
+    assert delays["rev"] <= delays["dec-&gt;rev"] <= delays["rev"] + 0.5  # an edge comes with its later end
     assert 'id="s02-node1"' in page  # ids prefixed per scene
 
 

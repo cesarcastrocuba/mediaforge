@@ -153,22 +153,78 @@ def chapter_heading(markdown: str) -> str:
     return ""
 
 
-def _staged_svg(figure: figures.Figure, offsets: dict[int, float]) -> str:
-    """The figure's SVG with every part's entrance at its step's time (scene clock)."""
+STAGGER = 0.15  # seconds between the parts that come in on the same step
+DRAW = 0.7  # seconds an edge's line takes to draw from its tail to its head
+EASE = "cubic-bezier(.2,.7,.2,1)"
 
-    def timed(match: re.Match[str]) -> str:
-        tag, step = match.group(0), int(match.group(1))
-        at = offsets.get(step, offsets[0])
-        node = 'class="node' in tag or 'data-df-kind="node"' in tag
-        motion = f"reveal {ENTER}s cubic-bezier(.2,.7,.2,1) {at:.2f}s both"
-        if node and step:
-            motion += f", glow 1.6s ease-out {at:.2f}s"
-        style = f"animation: {motion}"
+
+def _staged_svg(figure: figures.Figure, offsets: dict[int, float], origin: float = 0.0) -> str:
+    """The figure's SVG with every part's entrance at its step's time.
+
+    ``offsets`` are on the scene's clock and ``origin`` is the scene's start in the video: the
+    delays written are on the video's clock. HyperFrames seeks CSS animations on HTML elements
+    from their clip's start, but animations on SVG elements only through the page's animation list,
+    on the video's clock; they are written paused so that their clock starts at zero, not at the
+    moment the page loaded (in a browser the figure then stays hidden: the render reveals it).
+
+    Parts that come in on the same step follow each other by ``STAGGER`` seconds, in the figure's
+    order. A node pops in (a small overshoot) and glows; an edge draws its line from tail to head
+    and its arrowhead appears when the line arrives; a cluster and the parts of step 0 fade in.
+    Every effect is a CSS animation with a fixed delay, so the renderer, which seeks the page's
+    animations frame by frame, draws the same video every time.
+    """
+    seen: dict[int, int] = {}
+
+    def entrance(tag: str, step: int) -> tuple[str, float, str]:
+        order = seen.get(step, 0)
+        seen[step] = order + 1
+        at = origin + offsets.get(step, offsets[0]) + (order * STAGGER if step else 0.0)
+        if 'class="node' in tag or 'data-df-kind="node"' in tag:
+            kind = "node"
+        elif 'class="edge' in tag or 'data-df-kind="edge"' in tag:
+            kind = "edge"
+        else:
+            kind = "other"
+        if not step:
+            return f"reveal {ENTER}s {EASE} {at:.2f}s both", at, "other"
+        if kind == "node":
+            return f"pop {ENTER}s {EASE} {at:.2f}s both, glow 1.6s ease-out {at:.2f}s", at, kind
+        if kind == "edge":
+            return f"fade 0.01s linear {at:.2f}s both", at, kind
+        return f"reveal {ENTER}s {EASE} {at:.2f}s both", at, kind
+
+    def styled(tag: str, style: str) -> str:
         if ' style="' in tag:
             return tag.replace(' style="', f' style="{style}; ', 1)
-        return tag[:-1] + f' style="{style}">'
+        end = -2 if tag.endswith("/>") else -1
+        return tag[:end].rstrip() + f' style="{style}"' + tag[end:]
 
-    return re.sub(r'<g\b[^>]*\bdata-df-step="(\d+)"[^>]*>', timed, figure.svg)
+    out: list[str] = []
+    pos = 0
+    opening = re.compile(r'<g\b[^>]*\bdata-df-step="(\d+)"[^>]*>')
+    for match in opening.finditer(figure.svg):
+        out.append(figure.svg[pos : match.start()])
+        step = int(match.group(1))
+        motion, at, kind = entrance(match.group(0), step)
+        out.append(styled(match.group(0), f"animation: {motion}; animation-play-state: paused"))
+        pos = match.end()
+        if kind != "edge":
+            continue
+        # The edge's own shapes, up to its closing tag (a nested group keeps the plain fade-in).
+        close = figure.svg.find("</g>", pos)
+        body = figure.svg[pos:close]
+        if close < 0 or "<g" in body:
+            continue
+        line = f"stroke-dasharray: 1; animation: draw {DRAW}s ease-in-out {at:.2f}s both; animation-play-state: paused"
+        head = f"animation: fade 0.2s linear {at + DRAW - 0.1:.2f}s both; animation-play-state: paused"
+        for shape in re.findall(r"<path\b[^>]*?/?>", body):
+            body = body.replace(shape, styled(shape.replace("<path", '<path pathLength="1"', 1), line), 1)
+        for shape in re.findall(r"<polygon\b[^>]*?/?>", body):
+            body = body.replace(shape, styled(shape, head), 1)
+        out.append(body)
+        pos = close
+    out.append(figure.svg[pos:])
+    return "".join(out)
 
 
 def _tokens() -> dict[str, str]:
@@ -243,7 +299,9 @@ def scene_html(
             offsets = {0: first + 0.2}
             for index, step in enumerate(figure.steps, start=1):
                 offsets[index] = max(step.at - start, first + 0.4)
-            body.append(f'<div class="artwork" {_enter(first + 0.2, "fade")}>{_staged_svg(figure, offsets)}</div>')
+            body.append(
+                f'<div class="artwork" {_enter(first + 0.2, "fade")}>{_staged_svg(figure, offsets, start)}</div>'
+            )
             label = f"Figure {figure.number} · {figure.title}" if figure.number else figure.title
             caption = scene.fields.get("caption", "") or label
             if caption:
@@ -331,6 +389,9 @@ h1 {{ font-size: 112px; font-weight: 700; line-height: 1.04; letter-spacing: -.0
 @keyframes rise {{ from {{ opacity: 0; transform: translateY(28px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes fade {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
 @keyframes reveal {{ from {{ opacity: 0; transform: scale(.94); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes pop {{ 0% {{ opacity: 0; transform: scale(.6); }} 60% {{ opacity: 1; transform: scale(1.06); }}
+  100% {{ opacity: 1; transform: none; }} }}
+@keyframes draw {{ from {{ stroke-dashoffset: 1; }} to {{ stroke-dashoffset: 0; }} }}
 @keyframes glow {{ 0% {{ filter: none; }} 30% {{ filter: drop-shadow(0 0 4px {color["accent_solid"]}); }}
   100% {{ filter: none; }} }}
 @keyframes grow {{ from {{ opacity: 0; transform: scaleX(0); }} to {{ opacity: 1; transform: none; }} }}
