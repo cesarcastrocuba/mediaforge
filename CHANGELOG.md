@@ -28,9 +28,6 @@ use semantic versioning.
 - Figures were drawn whole from the start of their scene in the rendered video: HyperFrames seeks
   CSS animations on SVG elements on the video's clock, not the clip's. The figure's delays are now
   written on the video's clock and paused until the render seeks them.
-
-### Fixed
-
 - `narrate` drops a breath the voice model adds after a take's last word even when it is as loud
   as speech: a noise-like sound of at most 0.6 s after at least 0.3 s of silence is cut (the
   chapter 1 video ended on a 0.35 s breath at speech level).
