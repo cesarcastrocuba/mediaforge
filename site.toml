@@ -9,42 +9,60 @@ footer = "MediaForge · MIT License"
 image = "assets/og-image.png"
 image_alt = "MediaForge: narrated videos and podcasts of the forges' handbooks"
 
+[[links]]
+title = "Forge Platform"
+url = "https://cesarcastrocuba.github.io/forge-platform/"
+icon = "signpost-split"
+
 [[pages]]
 source = "README.md"
 title = "Overview"
+icon = "house"
 
 [[pages]]
 source = "docs/getting-started.md"
 title = "Getting started"
+menu = "Guides"
+icon = "book"
 
 [[pages]]
 source = "docs/script-format.md"
 title = "Script format"
+menu = "Guides"
 
 [[pages]]
 source = "docs/cli.md"
 title = "Command line"
+menu = "Reference"
+icon = "file-earmark-text"
 
 [[pages]]
 source = "docs/media-lock.md"
 title = "media.lock.json"
+menu = "Reference"
 
 [[pages]]
 source = "docs/decisions.md"
 title = "Decisions"
+menu = "Project"
+icon = "journal-text"
 
 [[pages]]
 source = "STATUS.md"
 title = "Status"
+menu = "Project"
 
 [[pages]]
 source = "CHANGELOG.md"
 title = "Changelog"
+menu = "Project"
 
 [[pages]]
 source = "CONTRIBUTING.md"
 title = "Contributing"
+menu = "Project"
 
 [[pages]]
 source = "SECURITY.md"
 title = "Security"
+menu = "Project"
