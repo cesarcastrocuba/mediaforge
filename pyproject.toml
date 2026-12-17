@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mediaforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Videos of the forges' books: one video per chapter, reproducible from the book repositories"
 readme = "README.md"
 requires-python = ">=3.14"

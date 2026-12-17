@@ -3,25 +3,25 @@
 **This file is the single source of current status for MediaForge.** Decisions and their
 rationale live only in [`docs/decisions.md`](docs/decisions.md).
 
-**Updated:** 2026-12-16
+**Updated:** 2026-12-17
 
 | Item | State |
 | --- | --- |
 | Repository | Public, created by the Owner (`MF-DEC-001`) |
-| Phase | 2, pilot: one overview video per handbook, English first; hardening before `v0.1.0` |
+| Release | `v0.2.0` (2026-12-17), the first tagged release |
+| Phase | 2 done: overview videos and the chapter-video pipeline, English first. Next chapters wait for the Owner's go-ahead |
 | SDLC baseline | `hygiene`, `code` and `release` pinned to CoreForge `v0.20.1`, blocking (`CF-DEC-004`); CI also runs the unit tests on Windows and macOS and a render smoke test on Linux |
 | CLI | `init`, `config`, `doctor`, `narrate`, `podcast`, `render`, `build`, `validate`, `publish`, `compose`, `status`, `release`; settings from `mediaforge.toml`, `MEDIAFORGE_*` and the user's `config.toml` (`MF-DEC-013`) |
-| Documentation site | `pages` workflow: `coreforge-docsite` with the DesignForge `0.9.3` site theme, deployed from `main` to <https://cesarcastrocuba.github.io/mediaforge/> |
-| Architecture | Phase 1 decided by the Owner on 2026-12-11 (`MF-DEC-002` to `MF-DEC-009`); Chatterbox Multilingual (`MF-DEC-010`); podcast, media index and configuration (`MF-DEC-011` to `MF-DEC-013`) |
+| Documentation site | `pages` workflow: `coreforge-docsite` with the DesignForge `0.9.3` site theme and a link-preview card, deployed from `main` to <https://cesarcastrocuba.github.io/mediaforge/>; getting started and the script format are documented |
+| Architecture | Phase 1 decided by the Owner on 2026-12-11 (`MF-DEC-002` to `MF-DEC-009`); Chatterbox Multilingual (`MF-DEC-010`); podcast, media index and configuration (`MF-DEC-011` to `MF-DEC-013`); chapter videos with the book's figures (`MF-DEC-014`) |
 | Voice | English reference recordings in the private recordings repository; the Owner's voice profile lives in his user configuration, never in a repository |
-| Chapter videos | `figure` scenes reveal the book's Graphviz figures with DiagramForge (MF-DEC-014); pilot script for Solutions Architecture chapter 1 in review in the book |
+| Chapter videos | `figure` scenes reveal the book's Graphviz figures with DiagramForge `0.5.0` (MF-DEC-014), with entrance effects (`output.figure_effects`). Solutions Architecture chapter 1: script approved in the book, video built and validated on the Owner's PC on 2026-12-17 (91.4 s), approved by the Owner, not published |
 | Videos | The three overviews (Solutions, Software and Enterprise Architecture) built with `mediaforge build` and passed by `validate` on the Owner's PC; none published yet. Scripts in each book at `video/overview/script.md` |
 
 ## Next actions
 
-1. The Owner tags `v0.1.0` (`mediaforge release 0.1.0`). The end-to-end run on his PC on
-   2026-12-16 built and validated the three overviews; `voice.model_revision` is pinned to the
-   weights it used.
-3. With the Owner's go-ahead, `mediaforge publish --yes` for the three overviews (release assets,
-   `media.lock.json`, podcast feed), and the YouTube upload by hand (`MF-DEC-008`).
-4. HandbookForge decides how a book reads `media.lock.json` and serves the feed (Phase 3).
+1. With the Owner's go-ahead, `mediaforge publish --yes` for the three overviews and the chapter 1
+   video (release assets, `media.lock.json`, podcast feed), and the YouTube upload by hand
+   (`MF-DEC-008`).
+2. The next chapter videos, in book order, when the Owner decides to go on.
+3. HandbookForge decides how a book reads `media.lock.json` and serves the feed (Phase 3).

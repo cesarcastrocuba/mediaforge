@@ -1,14 +1,25 @@
 # The MediaForge documentation site, built by CoreForge's docs-site generator with the DesignForge
 # site theme (.github/workflows/pages.yml) and published at the url below.
 title = "MediaForge"
-description = "Videos of the forges' books: one video per chapter, narrated and reproducible from the book repositories."
+description = "Narrated videos and podcasts of the forges' handbooks: an overview of each book and one video per chapter, reproducible from the book repositories."
 url = "https://cesarcastrocuba.github.io/mediaforge/"
 repository = "https://github.com/cesarcastrocuba/mediaforge"
 footer = "MediaForge · MIT License"
+# The link-preview card, drawn with DesignForge: python -m designforge.social (designforge[images]).
+image = "assets/og-image.png"
+image_alt = "MediaForge: narrated videos and podcasts of the forges' handbooks"
 
 [[pages]]
 source = "README.md"
 title = "Overview"
+
+[[pages]]
+source = "docs/getting-started.md"
+title = "Getting started"
+
+[[pages]]
+source = "docs/script-format.md"
+title = "Script format"
 
 [[pages]]
 source = "docs/cli.md"
