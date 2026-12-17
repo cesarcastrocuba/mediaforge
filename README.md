@@ -1,18 +1,24 @@
 # MediaForge
 
-The video product of the forges: narrated, subtitled videos and podcast episodes of documentation
-repositories (handbooks, documents, courses, projects), built reproducibly from those repositories
-with the author's cloned voice.
+The video product of the forges: short narrated videos and podcast episodes of the content of any
+Git repository, built reproducibly from that repository with the author's own cloned voice.
 
-MediaForge turns an approved script in a source repository into a narrated, captioned MP4, a poster
-and a podcast MP3, checks them and publishes them to that repository's GitHub release with a
-`media.lock.json` index and a podcast feed. A source is any Git repository that holds scripts at
-`video/<folder>/script.md` and describes itself in `mediaforge.yaml`; a handbook's `book.yaml` works
-as it is (MF-DEC-015). Videos cover the whole source (`overview`), a chapter, an appendix, a topic,
-a case or a document, and their scenes can reveal the source's own Graphviz figures part by part as
-the narration names them. It runs on Windows, macOS and Linux; narration wants an NVIDIA GPU. Start
-with [the getting-started guide](docs/getting-started.md); scripts follow
-[the script format](docs/script-format.md). See [`STATUS.md`](STATUS.md) for where the pilot stands.
+You write a short script next to your content, approve it in a pull request, and MediaForge turns
+it into a narrated, captioned MP4, a poster and a podcast MP3. It checks them and publishes them to
+the repository's GitHub release, with a `media.lock.json` index and a podcast feed. A repository
+takes part by holding scripts at `video/<folder>/script.md` and describing itself in a small
+`mediaforge.yaml` ([sources](docs/sources.md), MF-DEC-015). A video can cover the whole repository
+(`overview`) or one part of it: a chapter, an appendix, a topic, a case or a document. Its scenes can
+reveal the repository's own Graphviz figures part by part as the narration names them.
+
+For example, a handbook gets an overview video and one short video per chapter; a course gets a
+video per lesson; a project gets a walkthrough of its architecture. The forges' handbooks are the
+first users, and their `book.yaml` works as it is, with no `mediaforge.yaml`.
+
+MediaForge runs on Windows, macOS and Linux; narration wants an NVIDIA GPU. Start with
+[the getting-started guide](docs/getting-started.md); scripts follow
+[the script format](docs/script-format.md). See [`STATUS.md`](STATUS.md) for where the project
+stands.
 
 ## What lives here, and what does not
 
