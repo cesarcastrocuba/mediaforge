@@ -21,8 +21,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from coreforge.result import Result, Severity
+from diagramforge import __version__ as diagramforge_version
 
 from . import __version__
+from . import figure as figures
 from . import script as scriptmd
 from .compose import compose_command
 from .config import Settings, as_dict
@@ -169,8 +171,18 @@ def narration_key(item: Video, ref: Path, settings: Settings, tools: Path) -> st
 
 def video_key(item: Video, settings: Settings, tools: Path) -> str:
     inputs = [item.script, item.repo / "book.yaml", item.out / "timings.json", item.out / "narration.wav"]
-    code = [Path(__file__).with_name("compose.py"), tools / "render" / "package-lock.json"]
-    return digest(*inputs, *code, json.dumps(as_dict(settings)["output"], sort_keys=True), __version__)
+    # A chapter video also draws from its chapter (heading, figure captions) and the book's figures.
+    parsed = scriptmd.parse(item.script.read_text(encoding="utf-8"))
+    extra = [item.repo / parsed.meta["subject.source"]] if parsed.meta.get("subject.source") else []
+    drawn = figures.names([scene.fields for scene in parsed.scenes])
+    extra += [figures.source(item.repo, name) for name in drawn]
+    if drawn:
+        extra.append(item.repo / "assets" / "diagrams" / "render-manifest.json")  # the house style
+    inputs += [path for path in extra if path.is_file()]  # compose reports a missing figure
+    code = [Path(__file__).with_name(name) for name in ("compose.py", "figure.py")]
+    code.append(tools / "render" / "package-lock.json")
+    versions = f"{__version__}|diagramforge {diagramforge_version}"
+    return digest(*inputs, *code, json.dumps(as_dict(settings)["output"], sort_keys=True), versions)
 
 
 def _cached(out: Path, key_file: str, result_file: str, key: str) -> bool:

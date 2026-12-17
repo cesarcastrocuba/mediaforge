@@ -20,7 +20,7 @@ jobs:
   code:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@9f5438c021ff68610361f908de4e397bdb7a9c22 # v0.20.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@bcac425e69aa7f87e553d37b3ca794b98a36e878 # v0.20.1
     with:
       enforce: true
       install: python -m pip install -e ".[dev]"

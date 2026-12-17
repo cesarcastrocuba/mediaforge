@@ -43,8 +43,9 @@ or this table drift.
 | Python supported | 3.14 or later |
 | Python in CI | 3.14 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.20.0 |
+| CoreForge | v0.20.1 |
 | DesignForge | v0.9.3 |
+| DiagramForge | v0.5.0 |
 <!-- coreforge:stack:end -->
 
 ## Versions, links and tests
@@ -58,8 +59,9 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 | Product | Version |
 | --- | --- |
 | MediaForge (this repository) | 0.1.0 |
-| CoreForge | v0.20.0 |
+| CoreForge | v0.20.1 |
 | DesignForge | v0.9.3 |
+| DiagramForge | v0.5.0 |
 <!-- coreforge:versions:end -->
 
 <!-- coreforge:links:begin -->
@@ -68,7 +70,7 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 - Site: <https://cesarcastrocuba.github.io/mediaforge/>
 - Repository: <https://github.com/cesarcastrocuba/mediaforge>
 - Platform: [Forge Platform](https://cesarcastrocuba.github.io/forge-platform/)
-- Depends on: [CoreForge](https://cesarcastrocuba.github.io/coreforge/), [DesignForge](https://cesarcastrocuba.github.io/designforge/)
+- Depends on: [CoreForge](https://cesarcastrocuba.github.io/coreforge/), [DesignForge](https://cesarcastrocuba.github.io/designforge/), [DiagramForge](https://cesarcastrocuba.github.io/diagramforge/)
 - Decisions: <https://github.com/cesarcastrocuba/mediaforge/blob/main/docs/decisions.md>
 <!-- coreforge:links:end -->
 

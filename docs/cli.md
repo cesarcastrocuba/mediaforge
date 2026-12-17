@@ -12,7 +12,10 @@ a chapter's file stem, `cases/<slug>` or `documents/<slug>`), and `--root` (the 
 A narration or video is made again only when what it depends on changed: `narration.key` and
 `video.key` next to it hold a SHA-256 of the script, the reference recording, the voice and
 quality settings and the tool code (narration), or of the script, `book.yaml`, the narration, the
-`[output]` settings, the composer and the HyperFrames lock (video). `render` also writes
+`[output]` settings, the composer and the HyperFrames lock (video); a chapter video also hashes
+its chapter, the Graphviz sources of its `figure` scenes, the book's figure style and the
+DiagramForge version. A `figure` scene needs Graphviz (`dot`) on the machine that renders;
+`doctor` says whether it is there. `render` also writes
 `manifest.json`: the SHA-256 of `video.mp4`, `poster.jpg`, `captions.vtt` and `narration.mp3`,
 the script's path and its last commit.
 

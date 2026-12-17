@@ -16,6 +16,10 @@ On-screen text comes from each scene's ``- screen:`` bullet: items separated by 
 word; if neither is spoken the items are spread over the scene). A ``diagram`` scene draws its items
 as columns (``- shape: columns``), a left-to-right flow with arrows (``flow``) or a grid of boxes
 (``boxes``, the default); ``- caption:`` adds a line under it.
+
+A ``figure`` scene draws one of the book's own figures and reveals it part by part as the
+narration names each part (``- figure:`` and ``- reveal:``, see :mod:`mediaforge.figure`;
+DiagramForge draws and stages it). In a chapter video the title scene shows the chapter's heading.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ from coreforge.result import Result
 from designforge.assets import asset_dir
 from designforge.themes import theme_dir
 
+from . import figure as figures
 from . import script as scriptmd
 from .config import DISCLOSURE, Brand, Output, Settings
 
@@ -42,7 +47,7 @@ INTRO = Output.intro  # seconds of the title on screen before the narration star
 OUTRO = Output.outro  # seconds the closing stays on screen after the last word
 ENTER = 0.6  # seconds an element takes to come in
 FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
-LAYOUTS = ("title", "statement", "list", "diagram", "closing")
+LAYOUTS = ("title", "statement", "list", "diagram", "figure", "closing")
 SHAPES = ("boxes", "columns", "flow")
 
 
@@ -61,6 +66,7 @@ class Book:
     summary: str
     site: str
     repository: str = ""  # owner/name on GitHub, when book.yaml names a GitHub repository
+    heading: str = ""  # the chapter's heading, in a chapter or appendix video
 
 
 def parse_items(screen: str) -> list[Item]:
@@ -127,6 +133,44 @@ def time_items(items: list[Item], scene: dict[str, Any], text: str) -> None:
         item.at = previous = at
 
 
+def time_steps(steps: list[figures.Step], scene: dict[str, Any], text: str) -> None:
+    """Each step at the time its cue is spoken; steps without a spoken cue are spread evenly over
+    the first 80% of the scene, never before the step before them."""
+    start, end = float(scene["start"]), float(scene["end"])
+    previous = start
+    for index, step in enumerate(steps):
+        at = cue_time(text, scene["sentences"], step.cue)
+        if at is None:
+            at = max(start + (end - start) * 0.8 * (index + 1) / (len(steps) + 1), previous)
+        step.at = previous = at
+
+
+def chapter_heading(markdown: str) -> str:
+    """``# 3. Architecture Decisions {#sec-x}`` -> ``3. Architecture Decisions``."""
+    for line in markdown.splitlines():
+        if line.startswith("# "):
+            return re.sub(r"\s*\{[^}]*\}\s*$", "", line[2:]).strip()
+    return ""
+
+
+def _staged_svg(figure: figures.Figure, offsets: dict[int, float]) -> str:
+    """The figure's SVG with every part's entrance at its step's time (scene clock)."""
+
+    def timed(match: re.Match[str]) -> str:
+        tag, step = match.group(0), int(match.group(1))
+        at = offsets.get(step, offsets[0])
+        node = 'class="node' in tag or 'data-df-kind="node"' in tag
+        motion = f"reveal {ENTER}s cubic-bezier(.2,.7,.2,1) {at:.2f}s both"
+        if node and step:
+            motion += f", glow 1.6s ease-out {at:.2f}s"
+        style = f"animation: {motion}"
+        if ' style="' in tag:
+            return tag.replace(' style="', f' style="{style}; ', 1)
+        return tag[:-1] + f' style="{style}">'
+
+    return re.sub(r'<g\b[^>]*\bdata-df-step="(\d+)"[^>]*>', timed, figure.svg)
+
+
 def _tokens() -> dict[str, str]:
     tokens = json.loads((theme_dir() / "tokens.json").read_text(encoding="utf-8"))
     return {name: value["light"] for name, value in tokens["color"].items()}
@@ -151,6 +195,7 @@ def scene_html(
     lead: float = LEAD,
     brand: Brand | None = None,
     disclosure: str = DISCLOSURE,
+    figure: figures.Figure | None = None,
 ) -> str:
     brand = brand or Brand()
     layout = scene.fields.get("layout", "list")
@@ -163,7 +208,17 @@ def scene_html(
         item.at = max(item.at - start, lead)
     first = lead
     body: list[str] = []
-    if layout == "title":
+    if layout == "title" and book.heading:
+        # A chapter video: the book above, the chapter's heading, the scene's caption if any.
+        body += [
+            f'<div class="kicker" {_enter(first)}>{html.escape(book.title)}</div>',
+            f"<h1 {_enter(first + 0.15)}>{html.escape(book.heading)}</h1>",
+            f'<div class="rule" {_enter(first + 0.35, "grow")}></div>',
+        ]
+        caption = scene.fields.get("caption", "")
+        if caption:
+            body.append(f'<p class="summary" {_enter(first + 0.5)}>{html.escape(caption)}</p>')
+    elif layout == "title":
         body += [
             f'<div class="kicker" {_enter(first)}>{html.escape(brand.series)}</div>',
             f"<h1 {_enter(first + 0.15)}>{html.escape(book.title)}</h1>",
@@ -181,6 +236,18 @@ def scene_html(
         body.append(f'<div class="kicker" {_enter(first)}>{scene.number:02d} · {html.escape(scene.title)}</div>')
         if layout == "statement":
             body.append(f'<div class="row statement">{"".join(_item_html(i, "word") for i in items)}</div>')
+        elif layout == "figure":
+            if figure is None:
+                raise ValueError(f"scene {scene.number}: a figure scene needs - figure: and - reveal:")
+            time_steps(figure.steps, timing, scene.text)
+            offsets = {0: first + 0.2}
+            for index, step in enumerate(figure.steps, start=1):
+                offsets[index] = max(step.at - start, first + 0.4)
+            body.append(f'<div class="artwork" {_enter(first + 0.2, "fade")}>{_staged_svg(figure, offsets)}</div>')
+            label = f"Figure {figure.number} · {figure.title}" if figure.number else figure.title
+            caption = scene.fields.get("caption", "") or label
+            if caption:
+                body.append(f'<p class="caption" {_enter(first + 0.4)}>{html.escape(caption)}</p>')
         elif layout == "list":
             short = all(not i.detail and len(i.label) <= 28 for i in items)
             kind = "tag" if short else "card"
@@ -198,7 +265,7 @@ def scene_html(
                 parts.append(_item_html(item, "box", f" {shape}"))
             columns = f' style="grid-template-columns: repeat({min(len(items), 4)}, 1fr)"' if shape == "boxes" else ""
             body.append(f'<div class="diagram {shape}"{columns}>{"".join(parts)}</div>')
-        caption = scene.fields.get("caption", "")
+        caption = scene.fields.get("caption", "") if layout != "figure" else ""
         if caption:
             last = max([i.at for i in items] + [first]) + 0.3
             body.append(f'<p class="caption" {_enter(last)}>{html.escape(caption)}</p>')
@@ -251,12 +318,21 @@ h1 {{ font-size: 112px; font-weight: 700; line-height: 1.04; letter-spacing: -.0
 .box.columns .label {{ font-size: 44px; }}
 .box.columns .detail {{ font-size: 32px; }}
 .box.boxes {{ min-height: 180px; }}
+.artwork {{ flex: 1; min-height: 0; display: flex; justify-content: center; }}
+.artwork svg {{ width: 100%; height: 100%; overflow: visible; }}
+.artwork svg g.graph > polygon {{ fill: transparent; stroke: none; }}
+.artwork svg text {{ font-family: "Liberation Sans", Arial, Helvetica, sans-serif; }}
+.artwork svg g[data-df-step] {{ transform-box: fill-box; transform-origin: center; }}
+.scene.figure {{ top: 96px; height: 820px; justify-content: flex-start; gap: 24px; }}
 .arrow {{ font-size: 64px; font-weight: 700; color: {color["accent"]}; }}
 .hl {{ background: {color["accent_solid"]}; border-color: {color["accent_solid"]}; color: {color["on_solid"]}; }}
 .hl .detail {{ color: {color["on_solid"]}; opacity: .9; }}
 .word.hl {{ background: none; color: {color["accent"]}; }}
 @keyframes rise {{ from {{ opacity: 0; transform: translateY(28px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes fade {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+@keyframes reveal {{ from {{ opacity: 0; transform: scale(.94); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes glow {{ 0% {{ filter: none; }} 30% {{ filter: drop-shadow(0 0 4px {color["accent_solid"]}); }}
+  100% {{ filter: none; }} }}
 @keyframes grow {{ from {{ opacity: 0; transform: scaleX(0); }} to {{ opacity: 1; transform: none; }} }}
 """
 
@@ -300,6 +376,18 @@ def compose(
     if missing:
         raise ValueError(f"timings.json has no times for scenes {missing}: narrate the script again")
     book = read_book(book_path)
+    repo = book_path.parent
+    chapter = repo / script.meta["subject.source"] if script.meta.get("subject.source") else None
+    if chapter and chapter.is_file():
+        book.heading = chapter_heading(chapter.read_text(encoding="utf-8"))
+    drawn: dict[int, figures.Figure] = {}
+    for scene in script.scenes:
+        if scene.fields.get("layout") == "figure":
+            name = scene.fields.get("figure", "")
+            if not name:
+                raise ValueError(f"scene {scene.number}: a figure scene needs - figure: <name in {figures.SOURCES}>")
+            prefix = f"s{scene.number:02d}-"
+            drawn[scene.number] = figures.load(repo, name, scene.fields.get("reveal", ""), prefix, chapter)
     total = round(output.intro + float(spoken["seconds"]) + output.outro, 3)
 
     sections = []
@@ -309,7 +397,17 @@ def compose(
         following = script.scenes[index + 1].number if index + 1 < len(script.scenes) else None
         end = total if following is None else max(float(by_number[following]["start"]) - output.lead, start + 0.5)
         sections.append(
-            scene_html(scene, timing, book, start, end, output.lead, settings.brand, settings.publish.disclosure)
+            scene_html(
+                scene,
+                timing,
+                book,
+                start,
+                end,
+                output.lead,
+                settings.brand,
+                settings.publish.disclosure,
+                drawn.get(scene.number),
+            )
         )
 
     out.mkdir(parents=True, exist_ok=True)
