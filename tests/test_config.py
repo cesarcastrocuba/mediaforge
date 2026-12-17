@@ -62,3 +62,13 @@ def test_init_and_config_commands(tmp_path: Path, capsys, monkeypatch):
     assert data["data"]["settings"]["voice"]["reference"] == "voice.wav"
     assert data["data"]["sources"]["voice.reference"] == "environment"
     assert any(p["code"] == "no-consent" for p in data["problems"])
+
+
+def test_figure_effects_is_a_switch_from_toml_or_environment() -> None:
+    from mediaforge.config import _coerce
+
+    assert _coerce("false", True, "MEDIAFORGE_OUTPUT_FIGURE_EFFECTS") is False
+    assert _coerce("On", True, "x") is True
+    assert _coerce(False, True, "x") is False
+    with pytest.raises(ConfigError):
+        _coerce("maybe", True, "x")

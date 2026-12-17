@@ -17,9 +17,17 @@ use semantic versioning.
 - CoreForge `v0.20.1` everywhere it is pinned (its registry lists DiagramForge in MediaForge's stack).
 - DiagramForge `v0.5.0` is a dependency (`diagramforge.reveal`, `diagramforge.graphviz.svg`);
   `doctor` checks Graphviz's `dot` (optional: only `figure` scenes need it).
+- Figure entrances: a node pops in with a small overshoot and glows, an edge draws its line from
+  tail to head and then shows its arrowhead, and parts that come in on the same step follow each
+  other by 0.15 s. `output.figure_effects = false` (or `MEDIAFORGE_OUTPUT_FIGURE_EFFECTS=false`)
+  turns them off: each part then simply fades in at its step's time.
+- Boolean settings read from environment variables accept true/false, 1/0, yes/no and on/off.
 
 ### Fixed
 
+- Figures were drawn whole from the start of their scene in the rendered video: HyperFrames seeks
+  CSS animations on SVG elements on the video's clock, not the clip's. The figure's delays are now
+  written on the video's clock and paused until the render seeks them.
 - `narrate` drops a breath the voice model adds after a take's last word even when it is as loud
   as speech: a noise-like sound of at most 0.6 s after at least 0.3 s of silence is cut (the
   chapter 1 video ended on a 0.35 s breath at speech level).
