@@ -1,18 +1,19 @@
 # MediaForge
 
-The video product of the forges: one narrated, subtitled video per chapter of the handbooks, plus
-an overview of each book, built reproducibly from the book repositories. Documentation site:
-<https://cesarcastrocuba.github.io/mediaforge/>.
+The video product of the forges: narrated, subtitled videos and podcast episodes of the handbooks,
+an overview of each book and one per chapter, built reproducibly from the book repositories with
+the author's cloned voice.
 
-MediaForge is at **Phase 0**: the repository skeleton. The video pipeline arrives after the Owner
-decides the architecture (Phase 1, one decision record per point) and a one-chapter pilot (Phase 2).
-See [`STATUS.md`](STATUS.md).
+MediaForge `0.1.0` turns an approved script in a book repository into a narrated, captioned MP4,
+a poster and a podcast MP3, checks them and publishes them to the book's GitHub release with a
+`media.lock.json` index and a podcast feed. It runs on Windows, macOS and Linux; narration wants
+an NVIDIA GPU. See [`STATUS.md`](STATUS.md) for where the pilot stands.
 
 ## What lives here, and what does not
 
 | Here (videos) | In CoreForge | In DesignForge | In DiagramForge | In each book |
 | --- | --- | --- | --- | --- |
-| The video pipeline, its CLI and its checks (from Phase 2) | SDLC baseline, forge contract (`doctor`, `status`, `release`), docs-site generator | Themes, tokens, fonts | Diagrams drawn as layered SVG | Chapters, and later each chapter's `video:` field |
+| The video pipeline, its CLI and its checks | SDLC baseline, forge contract (`doctor`, `status`, `release`), docs-site generator | Themes, tokens, fonts | Diagrams drawn as layered SVG | Chapters and their video scripts (`video/<folder>/script.md`), `media.lock.json` |
 
 ## Using it
 
