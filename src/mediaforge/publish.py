@@ -23,7 +23,8 @@ from xml.sax.saxutils import escape
 from coreforge.result import Result, Severity
 
 from . import media, pipeline
-from .compose import Book, read_book
+from . import source as sources
+from .compose import Book, book_of
 from .config import Settings
 from .validate import Probe, validate
 
@@ -126,10 +127,13 @@ def publish(
     pub = settings.publish
     for book_name in books:
         item = pipeline.video(pipeline.find_book(book_name, settings, root), video_dir, settings, root)
-        book = read_book(item.repo / "book.yaml")
+        book = book_of(sources.read(item.repo))
         repository = pub.repository or book.repository
         if not repository:
-            result.add("no-repository", f"{item.name}: set publish.repository or repository.url in book.yaml")
+            result.add(
+                "no-repository",
+                f"{item.name}: set publish.repository, or repository in mediaforge.yaml (repository.url in book.yaml)",
+            )
             continue
         manifest = json.loads((item.out / "manifest.json").read_text(encoding="utf-8"))
         present = {key: item.out / file for key, file in ASSETS.items() if (item.out / file).is_file()}

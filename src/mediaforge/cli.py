@@ -37,7 +37,11 @@ def _common(parser: argparse.ArgumentParser) -> None:
 
 
 def _books(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("books", nargs="+", help="book repositories: paths, or names under sources.books")
+    parser.add_argument(
+        "books",
+        nargs="+",
+        help="source repositories (books or any repository with mediaforge.yaml): paths, or names under sources.repositories",
+    )
     parser.add_argument("--video", default="overview", help="the script folder under video/ (default: overview)")
     parser.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
 
@@ -47,7 +51,10 @@ def _force(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog=PRODUCT, description="Videos of the forges' books.")
+    parser = argparse.ArgumentParser(
+        prog=PRODUCT,
+        description="Narrated videos of documentation repositories: handbooks, documents, courses, projects.",
+    )
     parser.add_argument("--version", action="version", version=f"{PRODUCT} {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -60,16 +67,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--offline", action="store_true", help="do not ask the remotes for newer releases")
     _common(sub)
 
-    sub = commands.add_parser(
-        "compose", help="write the HyperFrames project of a book video from its script and narration"
-    )
-    sub.add_argument("book", help="the book repository (book.yaml, video/<folder>/script.md)")
+    sub = commands.add_parser("compose", help="write the HyperFrames project of a video from its script and narration")
+    sub.add_argument("book", help="the source repository (mediaforge.yaml or book.yaml, video/<folder>/script.md)")
     sub.add_argument("--video", default="overview", help="the script folder under video/ (default: overview)")
     sub.add_argument("--narration", required=True, help="the narration folder (timings.json, narration.wav)")
     sub.add_argument("--out", required=True, help="the project folder to write (index.html, fonts, audio)")
     _common(sub)
 
-    sub = commands.add_parser("narrate", help="narrate book scripts with the voice profile, check and retake them")
+    sub = commands.add_parser("narrate", help="narrate scripts with the voice profile, check and retake them")
     _books(sub)
     sub.add_argument("--scenes", default="", help="comma-separated scene numbers to narrate again (default: all)")
     sub.add_argument("--seed", type=int, help="the first take's seed (default: voice.seed)")
@@ -78,16 +83,16 @@ def build_parser() -> argparse.ArgumentParser:
     _force(sub)
     _common(sub)
 
-    sub = commands.add_parser("podcast", help="export the narration of books as podcast MP3s")
+    sub = commands.add_parser("podcast", help="export narrations as podcast MP3s")
     _books(sub)
     _common(sub)
 
-    sub = commands.add_parser("render", help="render narrated books to MP4 with poster and captions")
+    sub = commands.add_parser("render", help="render narrated videos to MP4 with poster and captions")
     _books(sub)
     _force(sub)
     _common(sub)
 
-    sub = commands.add_parser("build", help="narrate (with the MP3) and render books in one go")
+    sub = commands.add_parser("build", help="narrate (with the MP3) and render in one go")
     _books(sub)
     sub.add_argument("--no-narrate", action="store_true", help="render the narration already there")
     _force(sub)
@@ -98,7 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     _common(sub)
 
     sub = commands.add_parser(
-        "publish", help="validated videos to the book release, media.lock.json and the podcast feed"
+        "publish", help="validated videos to the source repository's release, media.lock.json and the podcast feed"
     )
     _books(sub)
     sub.add_argument("--yes", action="store_true", help="upload for real (public); without it, say what would happen")

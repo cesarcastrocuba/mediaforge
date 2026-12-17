@@ -35,7 +35,7 @@ files stay in the repository's GitHub release (`MF-DEC-008`).
 | Field | Meaning |
 | --- | --- |
 | `id` | `<language>/<folder under video/>`: `en/overview`, `en/ch03-quality-attributes`, `en/cases/bank-onboarding` |
-| `subject` | `kind`: `overview`, `chapter`, `appendix`, `case` or `document`; `source`: the manuscript file of a chapter or appendix; `companion`: the slug of a case or document in `xrefs.lock.json` |
+| `subject` | `kind`: `overview`, `chapter`, `appendix`, `topic`, `case` or `document`; `source`: the file a chapter, appendix or topic covers; `companion`: the slug of a case or document in `xrefs.lock.json` |
 | `language`, `title`, `seconds` | From the script and its narration |
 | `files` | `https` release URLs of `mp4`, `poster`, `vtt` and `mp3`; a video has at least an MP4 or an MP3 |
 | `sha256` | The SHA-256 of each file listed |

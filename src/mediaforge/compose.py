@@ -38,6 +38,7 @@ from designforge.themes import theme_dir
 
 from . import figure as figures
 from . import script as scriptmd
+from . import source as sources
 from .config import DISCLOSURE, Brand, Output, Settings
 
 # The defaults of mediaforge.toml [output] (MF-DEC-007, MF-DEC-013).
@@ -87,24 +88,13 @@ def parse_items(screen: str) -> list[Item]:
 
 
 def read_book(path: Path) -> Book:
-    """Title, catalog summary and reading-site address from ``book.yaml`` (plain ``key: "value"`` lines)."""
-    values: dict[str, str] = {}
-    section = ""
-    for line in path.read_text(encoding="utf-8").splitlines():
-        match = re.match(r"^(\s*)([a-z_]+):\s*(.*)$", line)
-        if not match or line.lstrip().startswith("#"):
-            continue
-        indent, key, value = match.groups()
-        if not indent:
-            section = key
-        value = value.strip().strip('"').strip("'")
-        if value:
-            values[f"{section}.{key}" if indent else key] = value
-    repository = values.get("repository.url", "")
-    owner_repo = re.match(r"https://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$", repository)
-    site = f"https://{owner_repo.group(1)}.github.io/{owner_repo.group(2)}/" if owner_repo else repository
-    name = f"{owner_repo.group(1)}/{owner_repo.group(2)}" if owner_repo else ""
-    return Book(values.get("title", ""), values.get("catalog.summary", ""), site, name)
+    """Title, summary and site of the source whose descriptor is ``path`` (``book.yaml`` or
+    ``mediaforge.yaml``, MF-DEC-015)."""
+    return book_of(sources.read(path.parent))
+
+
+def book_of(source: sources.Source) -> Book:
+    return Book(source.title, source.summary, source.site, source.repository)
 
 
 def cue_time(text: str, sentences: list[dict[str, Any]], word: str) -> float | None:
@@ -426,7 +416,7 @@ def captions(timings: dict[str, Any]) -> str:
 
 
 def compose(
-    script_path: Path, book_path: Path, narration: Path, out: Path, settings: Settings | None = None
+    script_path: Path, repo: Path, narration: Path, out: Path, settings: Settings | None = None
 ) -> dict[str, Any]:
     """Write the HyperFrames project to ``out`` and return a summary (scenes, seconds)."""
     script = scriptmd.parse(script_path.read_text(encoding="utf-8"))
@@ -438,8 +428,8 @@ def compose(
     missing = [scene.number for scene in script.scenes if scene.number not in by_number]
     if missing:
         raise ValueError(f"timings.json has no times for scenes {missing}: narrate the script again")
-    book = read_book(book_path)
-    repo = book_path.parent
+    source = sources.read(repo)
+    book = book_of(source)
     chapter = repo / script.meta["subject.source"] if script.meta.get("subject.source") else None
     if chapter and chapter.is_file():
         book.heading = chapter_heading(chapter.read_text(encoding="utf-8"))
@@ -448,9 +438,11 @@ def compose(
         if scene.fields.get("layout") == "figure":
             name = scene.fields.get("figure", "")
             if not name:
-                raise ValueError(f"scene {scene.number}: a figure scene needs - figure: <name in {figures.SOURCES}>")
+                raise ValueError(
+                    f"scene {scene.number}: a figure scene needs - figure: <name in {source.figures_folder}>"
+                )
             prefix = f"s{scene.number:02d}-"
-            drawn[scene.number] = figures.load(repo, name, scene.fields.get("reveal", ""), prefix, chapter)
+            drawn[scene.number] = figures.load(source, name, scene.fields.get("reveal", ""), prefix, chapter)
     total = round(output.intro + float(spoken["seconds"]) + output.outro, 3)
 
     sections = []
@@ -506,7 +498,9 @@ def compose_command(book: Path, folder: str, narration: Path, out: Path, setting
     """``mediaforge compose``: the HyperFrames project of one book video, as a forge result."""
     result = Result(command="compose", product="mediaforge")
     script_path = book / "video" / folder / "script.md"
-    for path in (script_path, book / "book.yaml", narration / "timings.json", narration / "narration.wav"):
+    if not sources.is_source(book):
+        result.add("missing-input", f"{book} has neither {sources.DESCRIPTOR} nor {sources.BOOK}", file=str(book))
+    for path in (script_path, narration / "timings.json", narration / "narration.wav"):
         if not path.is_file():
             result.add("missing-input", f"{path} not found", file=str(path))
     if result.problems:
@@ -520,7 +514,7 @@ def compose_command(book: Path, folder: str, narration: Path, out: Path, setting
     if result.problems:
         return result
     try:
-        result.data.update(compose(script_path, book / "book.yaml", narration, out, settings))
+        result.data.update(compose(script_path, book, narration, out, settings))
     except ValueError as exc:
         result.add("bad-script", str(exc), file=str(script_path))
         return result

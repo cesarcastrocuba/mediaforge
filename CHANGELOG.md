@@ -5,6 +5,24 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Any source repository, not only a handbook (MF-DEC-015): a repository describes itself in
+  `mediaforge.yaml` (`title`, `summary`, `site`, `repository`, `language`, `figures.folder`,
+  `figures.style`); without it a handbook's `book.yaml` is read as before. `mediaforge.source`
+  reads both; `compose`, figure scenes, the video cache key, the repository search and `publish`
+  use it. A `topic` video covers one file of any repository (`subject.source`). Figure captions
+  come from the image named after the figure in any folder, `.png` or `.svg`.
+- `sources.kind` (only `repository` today; any other value is refused) and
+  `sources.repositories`, the folder of the source repositories.
+
+### Changed
+
+- `sources.books` is now `sources.repositories`; the old name, in files and in
+  `MEDIAFORGE_SOURCES_BOOKS`, still works. Messages say "source" instead of "book".
+- README, guides, site and social card describe MediaForge as narrated videos of documentation
+  repositories (handbooks, documents, courses, projects).
+
 ## [0.2.0] - 2026-12-17
 
 The first tagged release: it also carries everything listed under 0.1.0, which was never tagged.

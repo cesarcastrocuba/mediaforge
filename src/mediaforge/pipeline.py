@@ -26,6 +26,7 @@ from diagramforge import __version__ as diagramforge_version
 from . import __version__
 from . import figure as figures
 from . import script as scriptmd
+from . import source as sources
 from .compose import compose_command
 from .config import Settings, as_dict
 
@@ -68,25 +69,29 @@ def venv_python(venv: Path, windows: bool | None = None) -> Path:
 
 
 def find_book(name: str, settings: Settings, root: Path) -> Path:
-    """A book repository: a path, a folder under ``sources.books``, or the one folder there whose
-    hyphenated name contains ``name`` (``solutions`` finds ``handbook-solutions-architecture``)."""
+    """A source repository (MF-DEC-015): a path, a folder under ``sources.repositories``, or the one
+    folder there whose hyphenated name contains ``name`` (``solutions`` finds
+    ``handbook-solutions-architecture``). A source has ``mediaforge.yaml`` or ``book.yaml``."""
     given = Path(name)
-    if (given / "book.yaml").is_file():
+    if sources.is_source(given):
         return given
-    books = Path(settings.sources.books)
-    books = books if books.is_absolute() else root / books
-    if (books / name / "book.yaml").is_file():
-        return books / name
+    folder = Path(settings.sources.repositories)
+    folder = folder if folder.is_absolute() else root / folder
+    if sources.is_source(folder / name):
+        return folder / name
     found = (
-        sorted(p for p in books.iterdir() if (p / "book.yaml").is_file() and name in p.name.split("-"))
-        if books.is_dir()
+        sorted(p for p in folder.iterdir() if sources.is_source(p) and name in p.name.split("-"))
+        if folder.is_dir()
         else []
     )
     if len(found) == 1:
         return found[0]
     if found:
-        raise ValueError(f"{name!r} matches several books in {books}: {', '.join(p.name for p in found)}")
-    raise ValueError(f"no book {name!r}: not a repository with book.yaml, nor one under {books} (sources.books)")
+        raise ValueError(f"{name!r} matches several repositories in {folder}: {', '.join(p.name for p in found)}")
+    raise ValueError(
+        f"no source {name!r}: not a repository with {sources.DESCRIPTOR} or {sources.BOOK},"
+        f" nor one under {folder} (sources.repositories)"
+    )
 
 
 @dataclass
@@ -170,14 +175,15 @@ def narration_key(item: Video, ref: Path, settings: Settings, tools: Path) -> st
 
 
 def video_key(item: Video, settings: Settings, tools: Path) -> str:
-    inputs = [item.script, item.repo / "book.yaml", item.out / "timings.json", item.out / "narration.wav"]
+    origin = sources.read(item.repo)
+    inputs = [item.script, item.repo / origin.descriptor, item.out / "timings.json", item.out / "narration.wav"]
     # A chapter video also draws from its chapter (heading, figure captions) and the book's figures.
     parsed = scriptmd.parse(item.script.read_text(encoding="utf-8"))
     extra = [item.repo / parsed.meta["subject.source"]] if parsed.meta.get("subject.source") else []
     drawn = figures.names([scene.fields for scene in parsed.scenes])
-    extra += [figures.source(item.repo, name) for name in drawn]
+    extra += [origin.figure(name) for name in drawn]
     if drawn:
-        extra.append(item.repo / "assets" / "diagrams" / "render-manifest.json")  # the house style
+        extra += origin.style_files()  # the house style
     inputs += [path for path in extra if path.is_file()]  # compose reports a missing figure
     code = [Path(__file__).with_name(name) for name in ("compose.py", "figure.py")]
     code.append(tools / "render" / "package-lock.json")

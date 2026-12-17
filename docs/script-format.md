@@ -1,7 +1,8 @@
 # Video script format
 
-A video starts from a script in the book repository, at `video/<folder>/script.md`: `overview`
-for the book's overview, the chapter's file stem for a chapter (such as
+A video starts from a script in its source repository (a handbook or any repository with
+`mediaforge.yaml`, MF-DEC-015), at `video/<folder>/script.md`: `overview` for the whole source,
+the file's stem for a chapter or a topic (such as
 `video/ch01-architecture-requirements/script.md`). MediaForge narrates only the spoken text,
 shows what each scene's bullets ask for and times both to the narration. The script reader is
 `mediaforge.script`; the scenes are drawn by `mediaforge.compose`.
@@ -24,10 +25,10 @@ status: approved
 
 | Key | Meaning |
 | --- | --- |
-| `book` | The book's id, as in `book.yaml` |
-| `book_commit` | The book commit the script was written from |
-| `subject.kind` | What the video covers (MF-DEC-012): `overview`, `chapter`, `appendix`, `case` or `document` |
-| `subject.source` | For a chapter or appendix: the manuscript file it covers (its heading and figure captions are read from it) |
+| `book` | The source's id (the book's id in `book.yaml`, or the repository's name) |
+| `book_commit` | The source commit the script was written from |
+| `subject.kind` | What the video covers (MF-DEC-012, MF-DEC-015): `overview`, `chapter`, `appendix`, `topic` (one file of any repository, such as a lesson), `case` or `document` |
+| `subject.source` | For a chapter, appendix or topic: the Markdown or Quarto file it covers (its heading and figure captions are read from it) |
 | `subject.companion` | For a case or document: its slug in `xrefs.lock.json` |
 | `language` | The narration language (`en` for now) |
 | `target_seconds` | The planned length; `validate` allows `quality.duration_tolerance` (25 %) around it. A chapter video lasts 60 to 90 seconds (MF-DEC-007) |
@@ -57,20 +58,20 @@ environment, artifact, response and measure.
 | --- | --- |
 | `layout` | How the scene is drawn: see the table below (default `list`) |
 | `visual` | What the scene shows, for the reviewer; not drawn |
-| `source` | The book passage the scene is based on, for the reviewer; not drawn |
+| `source` | The passage the scene is based on, for the reviewer; not drawn |
 | `caption` | A line of text: under the chapter heading of a `title` scene in a chapter video, under the items of a `statement`, `list` or `diagram` scene; in a `figure` scene it replaces the figure's number and title |
 | `screen` | The items on screen, separated by `\|` (see below) |
 | `shape` | For a `diagram` scene: `boxes` (default), `columns` or `flow` |
-| `figure`, `reveal` | For a `figure` scene: the book's figure and the order its parts appear |
+| `figure`, `reveal` | For a `figure` scene: the source's figure and the order its parts appear |
 
 | Layout | What it draws |
 | --- | --- |
-| `title` | The series, the book's title and its summary; in a chapter video, the book's title, the chapter heading and the `caption` |
+| `title` | The series, the source's title and its summary; in a chapter or topic video, the source's title, the file's heading and the `caption` |
 | `statement` | A row of large words |
 | `list` | Cards, one per item |
 | `diagram` | The items as boxes, columns or a left-to-right flow with arrows (`shape`) |
-| `figure` | One of the book's own Graphviz figures, revealed part by part |
-| `closing` | The book's title and address, the items as tags and the AI-voice note |
+| `figure` | One of the source's own Graphviz figures, revealed part by part |
+| `closing` | The source's title and address, the items as tags and the AI-voice note |
 
 ### Items
 
@@ -88,9 +89,9 @@ the narrator's pace: a 90-second chapter video holds about 210 words.
 
 ## Figure scenes
 
-A chapter video can show the chapter's own figures (MF-DEC-014). The figure is drawn from the
-book's Graphviz source at render time, in the book's house style with larger text, so it changes
-when the book changes and is never copied.
+A video can show its source's own figures (MF-DEC-014). The figure is drawn from the source's
+Graphviz file at render time, in its house style with larger text, so it changes when the source
+changes and is never copied.
 
 ```markdown
 ## 4. Worked example: always-on checkout
@@ -102,8 +103,10 @@ when the book changes and is never copied.
 - reveal: goal @stakeholder | scn @scenario | b1 b2 b3 @budgets | dec @pending | ev @tested
 ```
 
-- `figure` is the source's name in `assets/diagrams/src/`, without `.dot`. The caption under the
-  figure is its number and title in the chapter that `subject.source` names.
+- `figure` is the file's name, without `.dot`, in the figure folder: `assets/diagrams/src/` in a
+  handbook, `figures.folder` in `mediaforge.yaml`. The caption under the figure is its number and
+  title in the file that `subject.source` names (the image whose file is `<figure>.png` or
+  `<figure>.svg`).
 - `reveal` lists the steps, separated by `|`. A step names the parts that appear together (node
   names, or `a->b` for an edge) and, after `@`, the spoken word at which they appear. A step
   without a cue is spread over the scene. `diagramforge reveal <file>` lists a figure's parts.

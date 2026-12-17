@@ -6,12 +6,13 @@ every command builds one result, prints one line per problem then a summary (or,
 one `coreforge.result/v1` document), and exits `0` with no error, `1` when a check found an error
 and `2` when the command could not run. `--verbose` also prints `info` lines.
 
-`narrate`, `podcast` and `render` take book repositories as paths or as names under
-`sources.books`, and `--video`, the script's folder under `video/` (default `overview`;
+`narrate`, `podcast` and `render` take source repositories (MF-DEC-015: a repository with
+`mediaforge.yaml`, or a handbook with `book.yaml`) as paths or as names under
+`sources.repositories` (the old name `sources.books` still works), and `--video`, the script's folder under `video/` (default `overview`;
 a chapter's file stem, `cases/<slug>` or `documents/<slug>`), and `--root` (the folder with `mediaforge.toml`).
 A narration or video is made again only when what it depends on changed: `narration.key` and
 `video.key` next to it hold a SHA-256 of the script, the reference recording, the voice and
-quality settings and the tool code (narration), or of the script, `book.yaml`, the narration, the
+quality settings and the tool code (narration), or of the script, the descriptor (`mediaforge.yaml` or `book.yaml`), the narration, the
 `[output]` settings, the composer and the HyperFrames lock (video); a chapter video also hashes
 its chapter, the Graphviz sources of its `figure` scenes, the book's figure style and the
 DiagramForge version. A `figure` scene needs Graphviz (`dot`) on the machine that renders;
