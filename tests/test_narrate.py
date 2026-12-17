@@ -125,6 +125,9 @@ def test_speech_span_drops_a_loud_breath_after_the_last_word():
     # The chapter 1 tail: the last word, half a second of silence, then 0.35 s of breath as loud as speech.
     levels = speech * 80 + silence * 50 + loud_breath * 35 + silence * 2
     assert narrate.speech_span(levels, lambda start, end: True) == (0, 80)
+    # Faint leftovers between the word and the breath do not shorten the silence (chapter 1 scene 5).
+    leftovers = speech * 80 + silence * 30 + [-55.0] * 10 + silence * 8 + loud_breath * 39 + silence * 2
+    assert narrate.speech_span(leftovers, lambda start, end: True) == (0, 80)
     # A voiced sound there is a word and stays.
     assert narrate.speech_span(levels, lambda start, end: False) == (0, 165)
     # A noise-like sound right after the word (a final "s") is no breath.

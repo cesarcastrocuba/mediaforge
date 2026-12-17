@@ -112,12 +112,16 @@ def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda 
             return False
         return loudest < peak - FAINT_BELOW_DB or noisy(start, end)
 
-    def breath(sound: list[int], before: list[int]) -> bool:
+    def breath(sound: list[int], before: list[list[int]]) -> bool:
+        # The silence is measured from the last word: faint leftovers in between do not count.
+        words = [b for b in before if max(levels[b[0] : b[1]]) >= peak - FAINT_BELOW_DB]
+        if not words:
+            return False
         start, end = sound
-        apart = (start - before[1]) * FRAME >= BREATH_GAP
+        apart = (start - words[-1][1]) * FRAME >= BREATH_GAP
         return apart and (end - start) * FRAME <= BREATH_SECONDS and noisy(start, end)
 
-    while len(sounds) > 1 and (stray(sounds[-1]) or breath(sounds[-1], sounds[-2])):
+    while len(sounds) > 1 and (stray(sounds[-1]) or breath(sounds[-1], sounds[:-1])):
         sounds.pop()
     while len(sounds) > 1 and stray(sounds[0]):
         sounds.pop(0)
