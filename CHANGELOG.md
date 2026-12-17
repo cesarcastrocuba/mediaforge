@@ -5,7 +5,16 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+The first tagged release: it also carries everything listed under 0.1.0, which was never tagged.
+
 ### Added
+
+- Documentation: a getting-started guide (`docs/getting-started.md`) and the video script format
+  (`docs/script-format.md`: front matter, scenes, layouts, items and cues, figure scenes and
+  `output.figure_effects`), both on the documentation site, which also gets a link-preview card
+  (`assets/og-image.png`, drawn with `python -m designforge.social`).
 
 - Chapter videos with the book's own figures (MF-DEC-014): a `figure` scene
   (`- figure: <source name>`, `- reveal: a b @cue | c @cue`) draws one of the book's Graphviz

@@ -4,10 +4,13 @@ The video product of the forges: narrated, subtitled videos and podcast episodes
 an overview of each book and one per chapter, built reproducibly from the book repositories with
 the author's cloned voice.
 
-MediaForge `0.1.0` turns an approved script in a book repository into a narrated, captioned MP4,
+MediaForge `0.2.0` turns an approved script in a book repository into a narrated, captioned MP4,
 a poster and a podcast MP3, checks them and publishes them to the book's GitHub release with a
-`media.lock.json` index and a podcast feed. It runs on Windows, macOS and Linux; narration wants
-an NVIDIA GPU. See [`STATUS.md`](STATUS.md) for where the pilot stands.
+`media.lock.json` index and a podcast feed. A book overview or a chapter video, whose scenes can
+reveal the chapter's own figures part by part as the narration names them. It runs on Windows,
+macOS and Linux; narration wants an NVIDIA GPU. Start with
+[the getting-started guide](docs/getting-started.md); scripts follow
+[the script format](docs/script-format.md). See [`STATUS.md`](STATUS.md) for where the pilot stands.
 
 ## What lives here, and what does not
 
@@ -23,10 +26,11 @@ uv run mediaforge init            # write a commented mediaforge.toml (MF-DEC-01
 uv run mediaforge config          # the settings in force and where each one comes from
 uv run mediaforge doctor          # can this machine make videos? tools and voice profile
 uv run mediaforge status          # pinned and installed forge releases, newer releases, videos
-uv run mediaforge release 0.1.0   # is this commit ready to tag v0.1.0?
+uv run mediaforge release 0.2.0   # is this commit ready to tag v0.2.0?
 uv run mediaforge narrate solutions   # narrate a book with your voice profile, check it, MP3
 uv run mediaforge render solutions    # video.mp4, poster.jpg and captions.vtt
 uv run mediaforge build solutions     # both in one go
+uv run mediaforge build solutions --video ch01-architecture-requirements  # a chapter video
 uv run mediaforge validate solutions  # is it fit to publish?
 uv run mediaforge publish solutions   # what would be uploaded; --yes uploads it
 ```
