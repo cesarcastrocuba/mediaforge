@@ -14,7 +14,7 @@ rationale live only in [`docs/decisions.md`](docs/decisions.md).
 | Documentation site | `pages` workflow: `coreforge-docsite` with the DesignForge `0.9.3` site theme, deployed from `main` to <https://cesarcastrocuba.github.io/mediaforge/> |
 | Architecture | Phase 1 decided by the Owner on 2026-12-11 (`MF-DEC-002` to `MF-DEC-009`); Chatterbox Multilingual (`MF-DEC-010`); podcast, media index and configuration (`MF-DEC-011` to `MF-DEC-013`) |
 | Voice | English reference recordings in the private recordings repository; the Owner's voice profile lives in his user configuration, never in a repository |
-| Chapter videos | `figure` scenes reveal the book's Graphviz figures with DiagramForge (MF-DEC-014, proposed); pilot script for Solutions Architecture chapter 1 in review in the book |
+| Chapter videos | `figure` scenes reveal the book's Graphviz figures with DiagramForge (MF-DEC-014); pilot script for Solutions Architecture chapter 1 in review in the book |
 | Videos | The three overviews (Solutions, Software and Enterprise Architecture) built with `mediaforge build` and passed by `validate` on the Owner's PC; none published yet. Scripts in each book at `video/overview/script.md` |
 
 ## Next actions

@@ -7,7 +7,7 @@ use semantic versioning.
 
 ### Added
 
-- Chapter videos with the book's own figures (MF-DEC-014, proposed): a `figure` scene
+- Chapter videos with the book's own figures (MF-DEC-014): a `figure` scene
   (`- figure: <source name>`, `- reveal: a b @cue | c @cue`) draws one of the book's Graphviz
   figures from `assets/diagrams/src/` with DiagramForge, in the book's house style with larger
   text, and reveals its parts as the narration names them; an edge comes with its later end, the
