@@ -4,15 +4,11 @@ title = "MediaForge"
 description = "Narrated videos and podcasts of the forges' handbooks: an overview of each book and one video per chapter, reproducible from the book repositories."
 url = "https://cesarcastrocuba.github.io/mediaforge/"
 repository = "https://github.com/cesarcastrocuba/mediaforge"
-footer = "MediaForge · MIT License"
+lead = "MediaForge · the videos of the forges"
+footer = "Code: MIT License"
 # The link-preview card, drawn with DesignForge: python -m designforge.social (designforge[images]).
 image = "assets/og-image.png"
 image_alt = "MediaForge: narrated videos and podcasts of the forges' handbooks"
-
-[[links]]
-title = "Library"
-url = "https://cesarcastrocuba.github.io/handbooks-hub/"
-icon = "collection"
 
 [[links]]
 title = "Forge Platform"
