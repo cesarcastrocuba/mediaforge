@@ -18,6 +18,12 @@ use semantic versioning.
 - DiagramForge `v0.5.0` is a dependency (`diagramforge.reveal`, `diagramforge.graphviz.svg`);
   `doctor` checks Graphviz's `dot` (optional: only `figure` scenes need it).
 
+### Fixed
+
+- `narrate` drops a breath the voice model adds after a take's last word even when it is as loud
+  as speech: a noise-like sound of at most 0.6 s after at least 0.3 s of silence is cut (the
+  chapter 1 video ended on a 0.35 s breath at speech level).
+
 ### Changed
 
 - CoreForge `v0.20.0` and DesignForge `v0.9.3` everywhere they are pinned: the documentation site
