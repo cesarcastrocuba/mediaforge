@@ -5,6 +5,18 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Chapter videos with the book's own figures (MF-DEC-014, proposed): a `figure` scene
+  (`- figure: <source name>`, `- reveal: a b @cue | c @cue`) draws one of the book's Graphviz
+  figures from `assets/diagrams/src/` with DiagramForge, in the book's house style with larger
+  text, and reveals its parts as the narration names them; an edge comes with its later end, the
+  newest node glows briefly and the caption is the figure's number and title from the chapter. In
+  a chapter or appendix video the title scene shows the chapter's heading. Unknown parts or
+  figures are reported by `compose` with the names the figure has.
+- DiagramForge `v0.5.0` is a dependency (`diagramforge.reveal`, `diagramforge.graphviz.svg`);
+  `doctor` checks Graphviz's `dot` (optional: only `figure` scenes need it).
+
 ### Changed
 
 - CoreForge `v0.20.0` and DesignForge `v0.9.3` everywhere they are pinned: the documentation site

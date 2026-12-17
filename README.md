@@ -13,7 +13,7 @@ an NVIDIA GPU. See [`STATUS.md`](STATUS.md) for where the pilot stands.
 
 | Here (videos) | In CoreForge | In DesignForge | In DiagramForge | In each book |
 | --- | --- | --- | --- | --- |
-| The video pipeline, its CLI and its checks | SDLC baseline, forge contract (`doctor`, `status`, `release`), docs-site generator | Themes, tokens, fonts | Diagrams drawn as layered SVG | Chapters and their video scripts (`video/<folder>/script.md`), `media.lock.json` |
+| The video pipeline, its CLI and its checks | SDLC baseline, forge contract (`doctor`, `status`, `release`), docs-site generator | Themes, tokens, fonts | Diagrams drawn as layered SVG; a book figure revealed step by step (`diagramforge.reveal`) | Chapters and their video scripts (`video/<folder>/script.md`), `media.lock.json` |
 
 ## Using it
 

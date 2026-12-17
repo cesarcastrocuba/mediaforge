@@ -21,7 +21,11 @@ REQUIREMENTS: tuple[Requirement, ...] = (
     Requirement(
         "nvidia-smi", "an NVIDIA GPU makes narration fast (MF-DEC-004); without one it runs on the CPU", required=False
     ),
+    Requirement(
+        "dot", "Graphviz draws the book's figures in chapter videos (render)", required=False, version_args=("-V",)
+    ),
     Requirement("coreforge", "the forge contract", kind="python"),
+    Requirement("diagramforge", "draws and reveals the book's figures (render)", kind="python"),
 )
 
 
