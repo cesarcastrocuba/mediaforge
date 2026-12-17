@@ -14,6 +14,7 @@ use semantic versioning.
   newest node glows briefly and the caption is the figure's number and title from the chapter. In
   a chapter or appendix video the title scene shows the chapter's heading. Unknown parts or
   figures are reported by `compose` with the names the figure has.
+- CoreForge `v0.20.1` everywhere it is pinned (its registry lists DiagramForge in MediaForge's stack).
 - DiagramForge `v0.5.0` is a dependency (`diagramforge.reveal`, `diagramforge.graphviz.svg`);
   `doctor` checks Graphviz's `dot` (optional: only `figure` scenes need it).
 

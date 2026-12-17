@@ -9,7 +9,7 @@ rationale live only in [`docs/decisions.md`](docs/decisions.md).
 | --- | --- |
 | Repository | Public, created by the Owner (`MF-DEC-001`) |
 | Phase | 2, pilot: one overview video per handbook, English first; hardening before `v0.1.0` |
-| SDLC baseline | `hygiene`, `code` and `release` pinned to CoreForge `v0.20.0`, blocking (`CF-DEC-004`); CI also runs the unit tests on Windows and macOS and a render smoke test on Linux |
+| SDLC baseline | `hygiene`, `code` and `release` pinned to CoreForge `v0.20.1`, blocking (`CF-DEC-004`); CI also runs the unit tests on Windows and macOS and a render smoke test on Linux |
 | CLI | `init`, `config`, `doctor`, `narrate`, `podcast`, `render`, `build`, `validate`, `publish`, `compose`, `status`, `release`; settings from `mediaforge.toml`, `MEDIAFORGE_*` and the user's `config.toml` (`MF-DEC-013`) |
 | Documentation site | `pages` workflow: `coreforge-docsite` with the DesignForge `0.9.3` site theme, deployed from `main` to <https://cesarcastrocuba.github.io/mediaforge/> |
 | Architecture | Phase 1 decided by the Owner on 2026-12-11 (`MF-DEC-002` to `MF-DEC-009`); Chatterbox Multilingual (`MF-DEC-010`); podcast, media index and configuration (`MF-DEC-011` to `MF-DEC-013`) |

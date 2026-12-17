@@ -1,4 +1,4 @@
 # Builds the documentation site (.github/workflows/pages.yml): CoreForge's docs-site generator and
 # DesignForge's site theme, each pinned to a released commit.
-coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@9f5438c021ff68610361f908de4e397bdb7a9c22 # v0.20.0
+coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@bcac425e69aa7f87e553d37b3ca794b98a36e878 # v0.20.1
 designforge @ git+https://github.com/cesarcastrocuba/designforge@896a8ec3d9c2a45075fee88c4485cbf778a9c39e # v0.9.3
