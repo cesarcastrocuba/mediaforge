@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Site: the common top bar (DesignForge `DF-DEC-009`): the home leaves the navbar, "Getting started"
+  is the top-level Get started, a Forges menu (every site of the family) replaces the Forge
+  Platform link, and the footer names the documentation licence (CC BY-SA 4.0) and ends with the
+  family line. Pins CoreForge `v0.22.0` and DesignForge `v0.12.1`.
+
 ### Added
 
 - Any source repository, not only a handbook (MF-DEC-015): a repository describes itself in

@@ -10,7 +10,7 @@ rationale live only in [`docs/decisions.md`](docs/decisions.md).
 | Repository | Public, created by the Owner (`MF-DEC-001`) |
 | Release | `v0.2.0` (2026-12-17), the first tagged release |
 | Phase | 2 done: overview videos and the chapter-video pipeline, English first. Next chapters wait for the Owner's go-ahead |
-| SDLC baseline | `hygiene`, `code` and `release` pinned to CoreForge `v0.21.0`, blocking (`CF-DEC-004`); CI also runs the unit tests on Windows and macOS and a render smoke test on Linux |
+| SDLC baseline | `hygiene`, `code` and `release` pinned to CoreForge `v0.22.0`, blocking (`CF-DEC-004`); CI also runs the unit tests on Windows and macOS and a render smoke test on Linux |
 | CLI | `init`, `config`, `doctor`, `narrate`, `podcast`, `render`, `build`, `validate`, `publish`, `compose`, `status`, `release`; settings from `mediaforge.toml`, `MEDIAFORGE_*` and the user's `config.toml` (`MF-DEC-013`) |
 | Documentation site | `pages` workflow (CoreForge reusable Pages workflow; pull requests build and check the site as it will be served): `coreforge-docsite` with the DesignForge `0.11.0` site theme and a link-preview card, deployed from `main` to <https://cesarcastrocuba.github.io/mediaforge/>; getting started and the script format are documented |
 | Architecture | Phase 1 decided by the Owner on 2026-12-11 (`MF-DEC-002` to `MF-DEC-009`); Chatterbox Multilingual (`MF-DEC-010`); podcast, media index and configuration (`MF-DEC-011` to `MF-DEC-013`); chapter videos with the book's figures (`MF-DEC-014`); any source repository (`MF-DEC-015`) |
