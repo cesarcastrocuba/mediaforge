@@ -19,6 +19,8 @@ use semantic versioning.
 
 ### Fixed
 
+- The site footer names the documentation licence (CC BY-SA 4.0) beside the code licence, as the
+  README does.
 - The pipeline tests no longer read the user's own `config.toml` (`APPDATA`, `XDG_CONFIG_HOME`).
 
 ### Changed

@@ -5,7 +5,7 @@ description = "Narrated videos and podcasts of documentation repositories (handb
 url = "https://cesarcastrocuba.github.io/mediaforge/"
 repository = "https://github.com/cesarcastrocuba/mediaforge"
 lead = "MediaForge · the videos of the forges"
-footer = "Code: MIT License"
+footer = "Content: CC BY-SA 4.0 · Code: MIT License"
 # The link-preview card, drawn with DesignForge: python -m designforge.social (designforge[images]).
 image = "assets/og-image.png"
 image_alt = "MediaForge: narrated videos and podcasts of documentation repositories"
