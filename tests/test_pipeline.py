@@ -84,6 +84,8 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "voice.wav").write_bytes(b"RIFF")
     monkeypatch.setenv("HOME", str(tmp_path))  # the HyperFrames cache of the render steps
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))  # never the user's own config.toml
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     monkeypatch.setattr(pipeline.shutil, "which", lambda name, path=None: f"/usr/bin/{name}")
     return tmp_path
 

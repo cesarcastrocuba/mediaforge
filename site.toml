@@ -37,6 +37,11 @@ title = "Command line"
 menu = "Guides"
 
 [[pages]]
+source = "docs/sources.md"
+title = "Sources"
+menu = "Guides"
+
+[[pages]]
 source = "docs/media-lock.md"
 title = "media.lock.json"
 menu = "Guides"
