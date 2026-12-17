@@ -10,6 +10,11 @@ image = "assets/og-image.png"
 image_alt = "MediaForge: narrated videos and podcasts of the forges' handbooks"
 
 [[links]]
+title = "Library"
+url = "https://cesarcastrocuba.github.io/handbooks-hub/"
+icon = "collection"
+
+[[links]]
 title = "Forge Platform"
 url = "https://cesarcastrocuba.github.io/forge-platform/"
 icon = "signpost-split"
@@ -33,13 +38,12 @@ menu = "Guides"
 [[pages]]
 source = "docs/cli.md"
 title = "Command line"
-menu = "Reference"
-icon = "file-earmark-text"
+menu = "Guides"
 
 [[pages]]
 source = "docs/media-lock.md"
 title = "media.lock.json"
-menu = "Reference"
+menu = "Guides"
 
 [[pages]]
 source = "docs/decisions.md"
