@@ -7,6 +7,7 @@ use semantic versioning.
 
 ### Changed
 
+- CoreForge `v0.23.0`, DesignForge `v0.13.1` and DiagramForge `v0.7.0`, the versions the CoreForge registry sets (`coreforge repin`, CoreForge `CF-DEC-016`).
 - Site: the common top bar (DesignForge `DF-DEC-009`): the home leaves the navbar, "Getting started"
   is the top-level Get started, a Forges menu (every site of the family) replaces the Forge
   Platform link, and the footer names the documentation licence (CC BY-SA 4.0) and ends with the
