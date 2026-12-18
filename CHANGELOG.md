@@ -7,6 +7,7 @@ use semantic versioning.
 
 ### Changed
 
+- DesignForge `v0.14.0` (`84a4e68`: poster component and the viewer's section preview), the version the CoreForge registry sets next (`coreforge repin`).
 - CoreForge `v0.23.0`, DesignForge `v0.13.2` and DiagramForge `v0.7.0`, the versions the CoreForge registry sets (`coreforge repin`, CoreForge `CF-DEC-016`).
 - Site: the common top bar (DesignForge `DF-DEC-009`): the home leaves the navbar, "Getting started"
   is the top-level Get started, a Forges menu (every site of the family) replaces the Forge
