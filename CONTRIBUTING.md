@@ -11,8 +11,8 @@
    make full PYTHON=.venv/bin/python
    ```
 
-   `make site` builds the documentation site into `_site/` after
-   `uv pip install -r requirements-site.txt`.
+   `make site` builds the documentation site into `_docsite/_site/` after
+   `uv pip install -r requirements-site.txt`, with Quarto on the `PATH` (`docsite/`, MF-DEC-016).
 4. Update `CHANGELOG.md` and the documentation that describes the change.
 
 ## Repository checks
@@ -42,8 +42,9 @@ or this table drift.
 | --- | --- |
 | Python supported | 3.14 or later |
 | Python in CI | 3.14 |
+| Quarto | 1.11.9 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.24.0 |
+| CoreForge | v0.25.1 |
 | DesignForge | v0.16.1 |
 | DiagramForge | v0.7.0 |
 <!-- coreforge:stack:end -->
@@ -59,7 +60,7 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 | Product | Version |
 | --- | --- |
 | MediaForge (this repository) | 0.2.0 |
-| CoreForge | v0.24.0 |
+| CoreForge | v0.25.1 |
 | DesignForge | v0.16.1 |
 | DiagramForge | v0.7.0 |
 <!-- coreforge:versions:end -->

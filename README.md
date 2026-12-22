@@ -24,7 +24,7 @@ stands.
 
 | Here (videos) | In CoreForge | In DesignForge | In DiagramForge | In each source repository |
 | --- | --- | --- | --- | --- |
-| The video pipeline, its CLI and its checks | SDLC baseline, forge contract (`doctor`, `status`, `release`), docs-site generator | Themes, tokens, fonts | Diagrams drawn as layered SVG; a figure revealed step by step (`diagramforge.reveal`) | `mediaforge.yaml` or `book.yaml`, the content and its video scripts (`video/<folder>/script.md`), `media.lock.json` |
+| The video pipeline, its CLI and its checks | SDLC baseline, forge contract (`doctor`, `status`, `release`), site builder (`coreforge.sitebuild`) | Themes, tokens, fonts, the site template | Diagrams drawn as layered SVG; a figure revealed step by step (`diagramforge.reveal`) | `mediaforge.yaml` or `book.yaml`, the content and its video scripts (`video/<folder>/script.md`), `media.lock.json` |
 
 ## Using it
 

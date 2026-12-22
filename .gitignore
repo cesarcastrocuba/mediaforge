@@ -4,6 +4,7 @@
 .ruff_cache/
 .venv/
 __pycache__/
+_docsite/
 _site/
 _theme/
 build/
