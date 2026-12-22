@@ -1,13 +1,17 @@
 name: pages
 
-# Builds the MediaForge documentation site with CoreForge's docs-site generator and the DesignForge
-# site theme (requirements-site.txt) through CoreForge's reusable Pages workflow: build, check the
-# built folder as it will be served, deploy to https://cesarcastrocuba.github.io/mediaforge/, then
-# site-check the live site. Pull requests build and check without deploying.
+# Builds the MediaForge documentation site on the common template of the forge sites (MF-DEC-016:
+# Quarto, CoreForge's coreforge.quartosite, coreforge.projectsite and coreforge.sitebuild, and
+# DesignForge's designforge.quartosite, pinned in requirements-site.txt) through CoreForge's reusable
+# Pages workflow: build, deploy to https://cesarcastrocuba.github.io/mediaforge/ from main, then
+# site-check. Pull requests only build. Every six hours the Project pages (releases, status,
+# roadmap, decisions, dependencies) follow their sources.
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "30 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -22,13 +26,24 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@9a8b6f8beb50cc2f9a27d4426dd9d634081d0d5a # v0.24.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@055eb5081085fe290a1ad0bfa081bb2831d1fb25 # v0.25.0
     with:
+      quarto-version: "1.11.9"
+      # The Configuration, Commands and Python API pages are read from this checkout.
+      # `fetch-project` gathers the Project pages' facts; a source that fails is named on its page.
+      # chrome.py is Quarto's post-render step.
       build-command: |
         python -m pip install --upgrade pip
-        python -m pip install -r requirements-site.txt
-        python -m designforge.sitetheme export _theme
-        coreforge-docsite site.toml --theme-dir _theme --out _site
+        python -m pip install . -r requirements-site.txt
+        python -m docsite fetch-project
+        python -m docsite build
+        python -m docsite check
+        quarto render _docsite
+      # The run's read-only token, so the GitHub API reads of fetch-project are not rate-limited.
+      expose-token: true
+      site-dir: _docsite/_site
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-      check-pages: cli.html decisions.html
+      check-pages: >-
+        get-started/quickstart.html get-started/configuration.html pipelines/chapter-videos.html
+        reference/commands.html project/status.html cli.html getting-started.html
       product: mediaforge

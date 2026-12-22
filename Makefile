@@ -16,7 +16,10 @@ full: check
 	$(PYTHON) -m mediaforge --version
 	$(PYTHON) -m mediaforge status --offline
 
-# The documentation site, as the pages workflow builds it (needs requirements-site.txt installed).
+# The documentation site, as the pages workflow builds it (needs requirements-site.txt installed
+# and Quarto on the PATH); the site is written to _docsite/_site.
 site:
-	$(PYTHON) -m designforge.sitetheme export _theme
-	$(PYTHON) -m coreforge.docsite site.toml --theme-dir _theme --out _site
+	$(PYTHON) -m docsite fetch-project
+	$(PYTHON) -m docsite build
+	$(PYTHON) -m docsite check
+	quarto render _docsite

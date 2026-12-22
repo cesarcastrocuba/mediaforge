@@ -2,7 +2,7 @@
 
 This guide takes you from a fresh machine to a validated video of one source repository: a
 handbook, as here, or any repository that describes itself in `mediaforge.yaml`
-([below](#use-your-own-repository)). MediaForge runs on
+([use your own repository](#use-your-own-repository)). MediaForge runs on
 Windows, macOS and Linux; narration wants an NVIDIA GPU with 8 GB or more (MF-DEC-004) and falls
 back to the CPU, much more slowly.
 
