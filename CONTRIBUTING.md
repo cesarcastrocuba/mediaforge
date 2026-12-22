@@ -45,7 +45,7 @@ or this table drift.
 | Quarto | 1.11.9 |
 | Runner | ubuntu-24.04 |
 | CoreForge | v0.25.1 |
-| DesignForge | v0.16.1 |
+| DesignForge | v0.16.2 |
 | DiagramForge | v0.7.0 |
 <!-- coreforge:stack:end -->
 
@@ -61,7 +61,7 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 | --- | --- |
 | MediaForge (this repository) | 0.2.0 |
 | CoreForge | v0.25.1 |
-| DesignForge | v0.16.1 |
+| DesignForge | v0.16.2 |
 | DiagramForge | v0.7.0 |
 <!-- coreforge:versions:end -->
 

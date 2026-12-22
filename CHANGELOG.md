@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Site: DesignForge `v0.16.2`, so the feature cards on the home take the full width and a code block without a language reads in the dark scheme.
+
 ### Changed
 
 - Site: the common template of the forge sites (MF-DEC-016): Quarto in three columns, built by
