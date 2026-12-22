@@ -9,7 +9,7 @@ use semantic versioning.
 
 - Site: the common template of the forge sites (MF-DEC-016): Quarto in three columns, built by
   `docsite/` (`python -m docsite fetch-project|build|check`, then `quarto render _docsite`) on
-  CoreForge `v0.25.0` (`coreforge.sitebuild`) and DesignForge `v0.16.1`, instead of `site.toml`.
+  CoreForge `v0.25.1` (`coreforge.sitebuild`) and DesignForge `v0.16.1`, instead of `site.toml`.
   35 pages in six sections: Get started (what MediaForge is, install, quickstart, the pipeline,
   sources, configuration, FAQ, troubleshooting), Pipelines (overview videos, chapter videos,
   podcast), Guides (use your own repository, write a script, publish), Examples (the published
@@ -18,7 +18,7 @@ use semantic versioning.
   a guide and Troubleshooting; Configuration, Commands and Python API are read from the package;
   the site rebuilds every six hours. The old addresses (`getting-started.html`, `cli.html`,
   `script-format.html`, `sources.html`, `media-lock.html` and the project pages) redirect.
-- CoreForge `v0.25.0`.
+- CoreForge `v0.25.1`.
 - DesignForge `v0.14.0` (`84a4e68`: poster component and the viewer's section preview), the version the CoreForge registry sets next (`coreforge repin`).
 - CoreForge `v0.23.0`, DesignForge `v0.13.2` and DiagramForge `v0.7.0`, the versions the CoreForge registry sets (`coreforge repin`, CoreForge `CF-DEC-016`).
 - Site: the common top bar (DesignForge `DF-DEC-009`): the home leaves the navbar, "Getting started"

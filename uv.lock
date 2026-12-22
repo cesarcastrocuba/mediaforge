@@ -100,7 +100,7 @@ wheels = [
 [[package]]
 name = "coreforge"
 version = "0.25.0"
-source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=055eb5081085fe290a1ad0bfa081bb2831d1fb25#055eb5081085fe290a1ad0bfa081bb2831d1fb25" }
+source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=fada6cd1b808cfe817b47dd1435ab69821d89518#fada6cd1b808cfe817b47dd1435ab69821d89518" }
 
 [[package]]
 name = "designforge"
@@ -323,7 +323,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=055eb5081085fe290a1ad0bfa081bb2831d1fb25" },
+    { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=fada6cd1b808cfe817b47dd1435ab69821d89518" },
     { name = "designforge", git = "https://github.com/cesarcastrocuba/designforge?rev=59cdaf239589c806fcc7f2677a96c1c5acbb4633" },
     { name = "diagramforge", git = "https://github.com/cesarcastrocuba/diagramforge?rev=35ee54944650a7c819488332f499c8ec435e9142" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },

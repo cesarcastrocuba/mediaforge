@@ -1,5 +1,5 @@
 # Builds the documentation site (.github/workflows/pages.yml, docsite/): CoreForge's site builder
 # parts (coreforge.quartosite, projectsite, sitebuild) and DesignForge's site look
 # (designforge.quartosite), each pinned to a released commit.
-coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@055eb5081085fe290a1ad0bfa081bb2831d1fb25 # v0.25.0
+coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@fada6cd1b808cfe817b47dd1435ab69821d89518 # v0.25.1
 designforge @ git+https://github.com/cesarcastrocuba/designforge@59cdaf239589c806fcc7f2677a96c1c5acbb4633 # v0.16.1

@@ -11,7 +11,7 @@ requires-python = ">=3.14"
 license = { text = "MIT" }
 dependencies = [
   # The forge contract: result model, doctor, pins and release checks (CF-DEC-002).
-  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@055eb5081085fe290a1ad0bfa081bb2831d1fb25", # v0.25.0
+  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@fada6cd1b808cfe817b47dd1435ab69821d89518", # v0.25.1
   # The look of the videos: theme tokens and fonts (MF-DEC-002).
   "designforge @ git+https://github.com/cesarcastrocuba/designforge@59cdaf239589c806fcc7f2677a96c1c5acbb4633", # v0.16.1
   # The books' figures drawn and revealed step by step in chapter videos (MF-DEC-014).
