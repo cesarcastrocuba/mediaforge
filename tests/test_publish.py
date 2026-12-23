@@ -123,3 +123,33 @@ def test_cli_publish_dry_run(built: tuple[Path, Path], capsys: pytest.CaptureFix
     root, _ = built
     code = cli.main(["publish", "nothing", "--root", str(root), "--json"])
     assert code == 1 and json.loads(capsys.readouterr().out)["command"] == "publish"
+
+
+def _timings(*scenes: tuple[str, float, float]) -> dict[str, object]:
+    return {
+        "seconds": scenes[-1][2],
+        "scenes": [{"title": title, "start": start, "end": end} for title, start, end in scenes],
+    }
+
+
+def test_youtube_chapters_follow_the_scenes_on_the_video_clock() -> None:
+    timings = _timings(("Title", 0.0, 8.0), ("Purpose", 8.5, 30.0), ("Example", 30.5, 70.0), ("Close", 70.5, 74.0))
+    assert publish.youtube_chapters(timings, intro=1.2, outro=1.5) == [
+        "0:00 Introduction",
+        "0:10 Purpose",
+        "0:32 Example",
+    ]  # the 5-second closing joins the example
+
+
+def test_youtube_chapters_last_at_least_ten_seconds_and_need_three() -> None:
+    timings = _timings(("Title", 0.0, 7.0), ("Six parts", 7.5, 12.0), ("Example", 12.5, 40.0), ("Last", 40.5, 75.0))
+    # Six parts would start at 0:08, too soon after 0:00: it starts at 0:10 instead, and Example
+    # (from 0:12) has to wait until 0:20, still inside its scene.
+    assert publish.youtube_chapters(timings, intro=1.0) == [
+        "0:00 Introduction",
+        "0:10 Six parts",
+        "0:20 Example",
+        "0:42 Last",
+    ]
+    assert publish.youtube_chapters(_timings(("Title", 0.0, 20.0), ("Close", 20.5, 40.0)), intro=0.0) == []
+    assert publish.youtube_chapters({"seconds": 9.0, "scenes": [{"start": 0.0, "end": 9.0}]}, intro=0.0) == []

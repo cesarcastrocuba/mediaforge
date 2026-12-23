@@ -25,8 +25,12 @@ two files in the source repository through a pull request.
 ## 3. YouTube
 
 YouTube is the distribution copy and is uploaded by hand for now (`MF-DEC-008`): use the title and
-description in `youtube.txt`, which carries the AI-voice note. `media.lock.json` has an optional
-`youtube` field for the copy's address.
+description in `youtube.txt`, which carries the AI-voice note. The description lists the video's
+chapters (`0:00 Introduction`, then one line per scene, named by the script's scene headings), which
+YouTube turns into chapters. YouTube needs at least three chapters of 10 seconds or more: a chapter
+that would start too soon after the one before starts a moment into its scene, a scene too short for
+that stays in the chapter before, and a video with fewer than three chapters gets none.
+`media.lock.json` has an optional `youtube` field for the copy's address.
 
 ## Before you publish
 
