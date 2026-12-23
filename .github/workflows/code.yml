@@ -23,6 +23,9 @@ jobs:
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@fada6cd1b808cfe817b47dd1435ab69821d89518 # v0.25.1
     with:
       enforce: true
+      # Pillow draws the podcast cover (DesignForge); same reviewed advisory as DiagramForge.
+      audit-ignore: |
+        CVE-2026-137940=Pillow 13.0.0 ImageMath divide/modulo by -1; no fixed release, ImageMath unused
       install: python -m pip install -e ".[dev]"
       # Installs on the stack's minimum Python (3.14) and runs this; see CoreForge sdlc/README.md.
       minimum-python-command: python -m compileall -q src && python -c "import mediaforge"
