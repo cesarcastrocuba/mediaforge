@@ -7,9 +7,22 @@ use semantic versioning.
 
 ### Added
 
+- `publish` draws the podcast cover with DesignForge (`designforge.social.podcast_cover`, style
+  chosen by the Owner 2026-12-23) at `publish.podcast_cover` (default `podcast/cover.png`) in the
+  source repository, and the feed points at it (`itunes:image` and RSS `image`) unless
+  `publish.podcast_image` is set. New setting `publish.podcast_subtitle` (default empty). The feed's `itunes:owner` now carries `itunes:name` (the author), and `feed-incomplete`
+  also asks for `publish.owner_email`, where Spotify sends its ownership code. DesignForge `0.17.0`
+  with its `images` extra (Pillow).
 - `publish`: `youtube.txt` lists the video's chapters (`0:00 Introduction`, then the script's scene
   headings on the video's clock), kept to YouTube's rules: three chapters or more, each 10 seconds
-  or longer.
+  or longer. The first chapter's name is `publish.youtube_intro` (default "Introduction").
+
+### Changed
+
+- Neutral defaults, as MediaForge is a product for any source (Owner 2026-12-23): `brand.series` is
+  empty by default (it was "The Architecture Handbooks"), and the opening scene and the podcast
+  cover leave the line out when it is empty. To keep the previous look, set
+  `[brand] series = "The Architecture Handbooks"` in your `mediaforge.toml`.
 
 ### Fixed
 

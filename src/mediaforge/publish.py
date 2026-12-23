@@ -68,11 +68,13 @@ def _clock(seconds: float) -> str:
     return f"{hours}:{rest // 60:02d}:{rest % 60:02d}" if hours else f"{rest // 60}:{rest % 60:02d}"
 
 
-def youtube_chapters(timings: dict[str, Any], intro: float, outro: float = 0.0) -> list[str]:
+def youtube_chapters(
+    timings: dict[str, Any], intro: float, outro: float = 0.0, first: str = "Introduction"
+) -> list[str]:
     """``0:00 Introduction`` lines from the script's scenes, as YouTube reads them from a description.
 
     Times are on the video's clock (the narration starts after ``intro``). The first chapter starts
-    at 0:00 and is called Introduction. Every chapter lasts YouTube's 10 seconds at least: a chapter
+    at 0:00 and is called ``first`` (``publish.youtube_intro``). Every chapter lasts YouTube's 10 seconds at least: a chapter
     that would follow the one before too soon starts a moment into its scene, and a scene too short
     for that stays in the chapter before. Fewer than three chapters gives none, as YouTube would ignore them.
     """
@@ -81,7 +83,7 @@ def youtube_chapters(timings: dict[str, Any], intro: float, outro: float = 0.0) 
         return []
     end = float(timings.get("seconds", scenes[-1]["end"])) + intro + outro
     starts = [float(scene["start"]) + intro for scene in scenes]
-    kept = [(0.0, "Introduction")]
+    kept = [(0.0, first)]
     for index, scene in enumerate(scenes[1:], start=1):
         following = starts[index + 1] if index + 1 < len(scenes) else end
         at = float(math.ceil(max(starts[index], kept[-1][0] + CHAPTER_MIN)))
@@ -106,9 +108,42 @@ def youtube_description(
     return "\n".join(lines)
 
 
-def feed(lock: dict[str, Any], book: Book, settings: Settings, language: str, now: datetime | None = None) -> str:
-    """RSS 2.0 with the iTunes tags podcast apps ask for: one episode per video with an MP3."""
+def cover_url(book: Book, settings: Settings, repository: str = "") -> str:
+    """Where podcast apps fetch the cover: ``publish.podcast_image``, else the drawn cover as GitHub
+    serves it from the source repository's default branch (``HEAD``) once it is committed."""
     pub = settings.publish
+    if pub.podcast_image:
+        return pub.podcast_image
+    repository = repository or pub.repository or book.repository
+    if not repository or not pub.podcast_cover:
+        return ""
+    return f"https://raw.githubusercontent.com/{repository}/HEAD/{pub.podcast_cover}"
+
+
+def draw_cover(path: Path, book: Book, settings: Settings) -> Path:
+    """The podcast's 3000 px square cover, drawn by DesignForge from the brand's theme: the series
+    above the book's title, ``publish.podcast_subtitle`` under it and ``publish.author`` at the foot."""
+    from designforge.social import write_podcast_cover
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return write_podcast_cover(
+        path,
+        book.title,
+        kicker=settings.brand.series,
+        subtitle=settings.publish.podcast_subtitle,
+        author=settings.publish.author,
+        theme=settings.brand.theme,
+    )
+
+
+def feed(
+    lock: dict[str, Any], book: Book, settings: Settings, language: str, now: datetime | None = None, image: str = ""
+) -> str:
+    """RSS 2.0 with the iTunes tags podcast apps ask for: one episode per video with an MP3.
+
+    ``image`` is the cover's address (:func:`cover_url`); empty: ``publish.podcast_image``."""
+    pub = settings.publish
+    image = image or pub.podcast_image
     now = now or datetime.now(UTC)
     items = []
     for video in lock.get("videos", []):
@@ -139,9 +174,14 @@ def feed(lock: dict[str, Any], book: Book, settings: Settings, language: str, no
     if pub.author:
         channel.append(f"<itunes:author>{escape(pub.author)}</itunes:author>")
     if pub.owner_email:
-        channel.append(f"<itunes:owner><itunes:email>{escape(pub.owner_email)}</itunes:email></itunes:owner>")
-    if pub.podcast_image:
-        channel.append(f'<itunes:image href="{escape(pub.podcast_image)}"/>')
+        name = f"<itunes:name>{escape(pub.author)}</itunes:name>" if pub.author else ""
+        channel.append(f"<itunes:owner>{name}<itunes:email>{escape(pub.owner_email)}</itunes:email></itunes:owner>")
+    if image:
+        channel.append(f'<itunes:image href="{escape(image)}"/>')
+        channel.append(
+            f"<image><url>{escape(image)}</url><title>{escape(book.title)}</title>"
+            f"<link>{escape(book.site)}</link></image>"
+        )
     body = "".join(channel) + "".join(items)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:itunes="{ITUNES}"><channel>{body}</channel></rss>\n'
 
@@ -219,20 +259,24 @@ def publish(
         language = entry["language"]
         feed_path = item.repo / pub.podcast_feed.format(language=language)
         feed_path.parent.mkdir(parents=True, exist_ok=True)
-        feed_path.write_text(feed(lock, book, settings, language, now), encoding="utf-8")
-        chapters = youtube_chapters(timings, settings.output.intro, settings.output.outro)
+        image = cover_url(book, settings, repository)
+        if not pub.podcast_image and pub.podcast_cover:
+            cover_path = draw_cover(item.repo / pub.podcast_cover, book, settings)
+            result.artifacts.append(str(cover_path))
+        feed_path.write_text(feed(lock, book, settings, language, now, image), encoding="utf-8")
+        chapters = youtube_chapters(timings, settings.output.intro, settings.output.outro, pub.youtube_intro)
         description = youtube_description(item, book, settings, links, chapters)
         (item.out / "youtube.txt").write_text(description, encoding="utf-8")
         result.artifacts += [*links.values(), str(lock_path), str(feed_path), str(item.out / "youtube.txt")]
         result.add(
             "published",
-            f"{item.name}: {len(names)} files on {repository} release {tag}; commit {media.FILE} and the feed",
+            f"{item.name}: {len(names)} files on {repository} release {tag}; commit {media.FILE}, the feed and its cover",
             Severity.INFO,
         )
-        if not pub.podcast_image or not pub.author:
+        if not image or not pub.author or not pub.owner_email:
             result.add(
                 "feed-incomplete",
-                "set publish.author and publish.podcast_image before registering the feed",
+                "set publish.author and publish.owner_email (and a cover) before registering the feed",
                 Severity.WARNING,
             )
     return result

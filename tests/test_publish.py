@@ -51,7 +51,9 @@ def test_without_yes_nothing_is_uploaded(built: tuple[Path, Path]) -> None:  # n
 def test_publish_uploads_and_writes_the_index_feed_and_description(built: tuple[Path, Path]) -> None:  # noqa: F811
     root, out = built
     fake = FakeGh()
-    settings = _with(root, author="The Author", podcast_image="https://example.org/cover.png")
+    settings = _with(
+        root, author="The Author", owner_email="author@example.org", podcast_image="https://example.org/cover.png"
+    )
     result = publish.publish(["example"], settings, root=root, yes=True, run=fake, probe=FakeProbe(), now=NOW)
     assert [p.code for p in result.problems if p.severity.value != "info"] == ["no-commit"]
     upload = next(c for c in fake.calls if c[:2] == ["release", "upload"])
@@ -125,6 +127,33 @@ def test_cli_publish_dry_run(built: tuple[Path, Path], capsys: pytest.CaptureFix
     assert code == 1 and json.loads(capsys.readouterr().out)["command"] == "publish"
 
 
+def test_publish_draws_the_cover_and_points_the_feed_at_it(built: tuple[Path, Path]) -> None:  # noqa: F811
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    root, _ = built
+    settings = _with(root, author="The Author", owner_email="author@example.org")
+    result = publish.publish(["example"], settings, root=root, yes=True, run=FakeGh(), probe=FakeProbe(), now=NOW)
+    assert "feed-incomplete" not in [p.code for p in result.problems]
+    repo = root / "books" / "handbook-example-architecture"
+    with Image.open(repo / "podcast" / "cover.png") as cover:
+        assert cover.size == (3000, 3000)
+    rss = ET.fromstring((repo / "podcast" / "en.xml").read_text())
+    image = rss.find(f"channel/{{{publish.ITUNES}}}image")
+    assert image is not None
+    assert image.get("href") == "https://raw.githubusercontent.com/someone/handbook-example/HEAD/podcast/cover.png"
+    owner = rss.find(f"channel/{{{publish.ITUNES}}}owner")
+    assert owner is not None and [child.text for child in owner] == ["The Author", "author@example.org"]
+
+
+def test_cover_url_prefers_the_setting_and_needs_a_repository() -> None:
+    book = publish.Book("Book", "Summary", "https://site/", "o/r")
+    assert publish.cover_url(book, Settings()) == "https://raw.githubusercontent.com/o/r/HEAD/podcast/cover.png"
+    given = Settings(publish=Publish(podcast_image="https://cdn/c.png"))
+    assert publish.cover_url(book, given) == "https://cdn/c.png"
+    assert publish.cover_url(publish.Book("Book", "Summary", "https://site/"), Settings()) == ""
+
+
 def _timings(*scenes: tuple[str, float, float]) -> dict[str, object]:
     return {
         "seconds": scenes[-1][2],
@@ -153,3 +182,8 @@ def test_youtube_chapters_last_at_least_ten_seconds_and_need_three() -> None:
     ]
     assert publish.youtube_chapters(_timings(("Title", 0.0, 20.0), ("Close", 20.5, 40.0)), intro=0.0) == []
     assert publish.youtube_chapters({"seconds": 9.0, "scenes": [{"start": 0.0, "end": 9.0}]}, intro=0.0) == []
+
+
+def test_the_first_youtube_chapter_takes_its_name_from_the_setting() -> None:
+    timings = _timings(("Title", 0.0, 12.0), ("Two", 12.5, 30.0), ("Three", 30.5, 60.0))
+    assert publish.youtube_chapters(timings, intro=0.0, first="Introducción")[0] == "0:00 Introducción"

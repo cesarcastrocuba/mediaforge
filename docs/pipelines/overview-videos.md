@@ -7,8 +7,8 @@ for, who it is for and how it is organised (`MF-DEC-007`, `MF-DEC-012`).
 
 The script lives at `video/overview/script.md` with `subject.kind: overview`
 ([Script format](../script-format.md)). The title and closing scenes take the source's `title`,
-`summary` and `site` from `mediaforge.yaml` or `book.yaml`; `brand.series` is the line above the
-title.
+`summary` and `site` from `mediaforge.yaml` or `book.yaml`; `brand.series`, when set, is the line
+above the title.
 
 ## Build it
 
