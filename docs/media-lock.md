@@ -52,5 +52,6 @@ it does not know, and a new `schema` version means a breaking change.
 `publish` also writes the RSS 2.0 feed of each language (`MF-DEC-011`) to `publish.podcast_feed`
 (default `podcast/<language>.xml`) in the same repository: one episode per video with an MP3,
 enclosures pointing at the release, the AI-voice note as description, and the iTunes tags of
-`[publish]` (`author`, `owner_email`, `podcast_image`, `podcast_category`). Serving it from the
+`[publish]` (`author`, `owner_email`, `podcast_image`, `podcast_category`), and the cover `publish`
+draws next to it (`publish.podcast_cover`) unless `podcast_image` is set. Serving it from the
 book's site is part of the HandbookForge decision.

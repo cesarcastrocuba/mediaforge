@@ -64,7 +64,7 @@ the script's path and its last commit.
 | `missing-file`, `checksum`, `stale`, `wer`, `size`, `duration`, `loudness`, `order`, `no-disclosure`, `unreadable`, `bad-input` | `validate` | error: the video cannot be published as it is |
 | `no-mp3`, `no-commit`, `no-word-times` | `validate` | warning: no podcast episode, no script commit in the manifest, captions on estimated times |
 | `not-valid`, `no-repository`, `no-release`, `upload-failed` | `publish` | error: nothing (or not that book) was published |
-| `dry-run`, `feed-incomplete` | `publish` | warning: `--yes` not given; `publish.author` or `publish.podcast_image` not set for the feed |
+| `dry-run`, `feed-incomplete` | `publish` | warning: `--yes` not given; `publish.author`, `publish.owner_email` or a cover missing for the feed |
 | `published` | `publish` | info: the files are on the release; commit `media.lock.json` and the feed |
 | `version-invalid`, `version-mismatch`, `version-file-missing`, `changelog-missing`, `changelog-section-missing`, `tag-exists` | `release` | error, from CoreForge |
 

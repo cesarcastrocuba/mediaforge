@@ -5,6 +5,16 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `publish` draws the podcast cover with DesignForge (`designforge.social.podcast_cover`, style
+  chosen by the Owner 2026-12-23) at `publish.podcast_cover` (default `podcast/cover.png`) in the
+  source repository, and the feed points at it (`itunes:image` and RSS `image`) unless
+  `publish.podcast_image` is set. New setting `publish.podcast_subtitle` (default "Narrated
+  chapters"). The feed's `itunes:owner` now carries `itunes:name` (the author), and `feed-incomplete`
+  also asks for `publish.owner_email`, where Spotify sends its ownership code. DesignForge `0.17.0`
+  with its `images` extra (Pillow).
+
 ### Fixed
 
 - Site: DesignForge `v0.16.2`, so the feature cards on the home take the full width and a code block without a language reads in the dark scheme.
