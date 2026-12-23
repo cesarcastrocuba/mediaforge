@@ -22,6 +22,7 @@ from .publish import publish
 from .release import release
 from .status import status
 from .validate import validate
+from .youtube import youtube
 
 PRODUCT = "mediaforge"
 
@@ -109,6 +110,17 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--yes", action="store_true", help="upload for real (public); without it, say what would happen")
     _common(sub)
 
+    sub = commands.add_parser(
+        "youtube", help="published videos to your YouTube channel, private by default, with captions and thumbnail"
+    )
+    _books(sub)
+    sub.add_argument("--yes", action="store_true", help="upload for real; without it, say what would happen")
+    sub.add_argument("--privacy", choices=("private", "unlisted", "public"), help="default: publish.youtube_privacy")
+    sub.add_argument(
+        "--playlist", default="", help="a playlist id to add the videos to (default: publish.youtube_playlist)"
+    )
+    _common(sub)
+
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
     sub.add_argument("--root", default=".", help="project folder (default: the current directory)")
     sub.add_argument("--force", action="store_true", help=f"overwrite an existing {PROJECT_FILE}")
@@ -162,7 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "compose":
             settings, _ = load(Path("."))
             result = compose_command(Path(args.book), args.video, Path(args.narration), Path(args.out), settings)
-        elif args.command in ("narrate", "podcast", "render", "build", "validate", "publish"):
+        elif args.command in ("narrate", "podcast", "render", "build", "validate", "publish", "youtube"):
             root = Path(args.root)
             overrides = {"voice": {"seed": args.seed}} if getattr(args, "seed", None) is not None else None
             settings, _ = load(root, overrides=overrides)
@@ -182,6 +194,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             elif args.command == "publish":
                 result = publish(args.books, settings, root=root, video_dir=args.video, yes=args.yes)
+            elif args.command == "youtube":
+                result = youtube(
+                    args.books, settings, root=root, video_dir=args.video, yes=args.yes,
+                    privacy=args.privacy or "", playlist=args.playlist,
+                )  # fmt: skip
             elif args.command == "validate":
                 result = validate(args.books, settings, root=root, video_dir=args.video)
             elif args.command == "podcast":

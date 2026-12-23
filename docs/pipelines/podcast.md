@@ -30,4 +30,4 @@ the feed. Spotify sends its ownership code to `publish.owner_email`, which the f
 [`media.lock.json`](../media-lock.md#podcast-feed) describes the feed.
 
 The Owner registers each feed once with Apple Podcasts, Spotify for Creators and YouTube; nothing
-is uploaded to them by hand. Serving the feed from a book's site is a HandbookForge decision.
+is uploaded to them by hand ([Publish](../guides/publish.md#4-spotify-and-other-podcast-apps)). Serving the feed from a book's site is a HandbookForge decision.
