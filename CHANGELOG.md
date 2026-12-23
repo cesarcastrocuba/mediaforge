@@ -14,6 +14,9 @@ use semantic versioning.
   chapters"). The feed's `itunes:owner` now carries `itunes:name` (the author), and `feed-incomplete`
   also asks for `publish.owner_email`, where Spotify sends its ownership code. DesignForge `0.17.0`
   with its `images` extra (Pillow).
+- `publish`: `youtube.txt` lists the video's chapters (`0:00 Introduction`, then the script's scene
+  headings on the video's clock), kept to YouTube's rules: three chapters or more, each 10 seconds
+  or longer.
 
 ### Fixed
 
