@@ -18,6 +18,7 @@ from . import __version__, pipeline
 from .compose import compose_command
 from .config import PROJECT_FILE, ConfigError, as_dict, load, template
 from .doctor import doctor
+from .feed import feed_command
 from .publish import publish
 from .release import release
 from .status import status
@@ -121,6 +122,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _common(sub)
 
+    sub = commands.add_parser("feed", help="is the podcast feed ready for Spotify and Apple Podcasts? and its address")
+    sub.add_argument("books", nargs="+", help="source repositories: paths, or names under sources.repositories")
+    sub.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
+    sub.add_argument(
+        "--online", action="store_true", help="also fetch the feed, its cover and audio at their addresses"
+    )
+    _common(sub)
+
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
     sub.add_argument("--root", default=".", help="project folder (default: the current directory)")
     sub.add_argument("--force", action="store_true", help=f"overwrite an existing {PROJECT_FILE}")
@@ -205,6 +214,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result = pipeline.podcast(args.books, settings, root=root, video_dir=args.video)
             else:
                 result = pipeline.render(args.books, settings, root=root, video_dir=args.video, force=args.force)
+        elif args.command == "feed":
+            root = Path(args.root)
+            result = feed_command(args.books, load(root)[0], root=root, online=args.online)
         elif args.command == "init":
             result = init_command(Path(args.root), force=args.force)
         elif args.command == "config":

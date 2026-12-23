@@ -7,6 +7,10 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge feed` checks each podcast feed against Spotify's Podcast Delivery Specification and
+  Apple Podcasts (author, owner email, cover, episodes with guid, date and MP3) and gives the address
+  to register once (`MF-DEC-018`); `--online` also fetches the pushed feed, the cover (square,
+  1400 to 3000 px) and the audio. New setting `publish.podcast_feed_url`.
 - `mediaforge youtube` uploads a published video to the user's YouTube channel through the YouTube
   Data API v3 (`MF-DEC-017`): the release's own `video.mp4` (checked against `media.lock.json`),
   `youtube.txt` as description, `captions.vtt` as captions, `poster.jpg` as thumbnail and an

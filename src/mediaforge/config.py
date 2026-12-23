@@ -83,6 +83,7 @@ class Publish:
     disclosure: str = DISCLOSURE  # always shown (MF-DEC-008, MF-DEC-013)
     youtube_channel: str = ""  # a channel id: youtube refuses to upload when signed in to another
     podcast_feed: str = "podcast/{language}.xml"  # the feed's path in the book repository
+    podcast_feed_url: str = ""  # its public address ({language}); empty: the file on GitHub's default branch
     author: str = ""  # the podcast's author; empty: the book's author is not guessed, the feed says so
     owner_email: str = ""  # shown in the feed for Apple Podcasts; empty: left out
     podcast_image: str = ""  # https URL of a square 1400 to 3000 px cover; empty: the drawn podcast_cover
