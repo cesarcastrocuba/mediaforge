@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `publish`: `youtube.txt` lists the video's chapters (`0:00 Introduction`, then the script's scene
+  headings on the video's clock), kept to YouTube's rules: three chapters or more, each 10 seconds
+  or longer.
+
 ### Fixed
 
 - Site: DesignForge `v0.16.2`, so the feature cards on the home take the full width and a code block without a language reads in the dark scheme.
