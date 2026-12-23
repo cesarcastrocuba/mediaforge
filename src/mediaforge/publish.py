@@ -276,7 +276,7 @@ def publish(
         if not image or not pub.author or not pub.owner_email:
             result.add(
                 "feed-incomplete",
-                "set publish.author and publish.owner_email (and a cover) before registering the feed",
+                "set publish.author and publish.owner_email (and a cover), then check it with mediaforge feed",
                 Severity.WARNING,
             )
     return result
