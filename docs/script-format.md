@@ -80,6 +80,11 @@ cue: ` @word`. The item appears when the narration speaks that word, as Whisper 
 Without a cue, the label's first word is the cue; when neither is spoken, the items are spread
 over the scene.
 
+Name the first item or figure part within the first 15 spoken words of its scene (about 6 seconds).
+Otherwise the screen stays empty while the narration talks: MediaForge then shows that first part
+with the scene, `narrate` refuses the script before spending GPU time, and `compose` and `validate`
+warn (`late-start`).
+
 ### Spoken text
 
 Write it to be heard: short sentences, numbers and abbreviations in words ("ninety-nine point nine

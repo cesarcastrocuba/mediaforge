@@ -204,3 +204,19 @@ def test_compose_reports_an_unknown_part_or_figure(tmp_path: Path) -> None:
 def test_figure_names_of_a_script() -> None:
     fields = [{"layout": "title"}, {"layout": "figure", "figure": "ch03-flow"}, {"layout": "list"}]
     assert figures.names(fields) == ["ch03-flow"]
+
+
+def test_a_late_first_step_appears_with_the_scene() -> None:
+    # The chapter 4 video: the figure stayed empty for 16 s until the first part was named.
+    scene = {
+        "start": 10.0,
+        "end": 40.0,
+        "sentences": [
+            {"text": "A long introduction that names no part of the figure at all.", "start": 10.0, "end": 26.0},
+            {"text": "Then the brief and the review.", "start": 26.4, "end": 30.0},
+        ],
+    }
+    steps = figures.parse_reveal("b @brief | q @review")
+    time_steps(steps, scene, "")
+    assert steps[0].at == 10.0
+    assert steps[1].at > 26.4

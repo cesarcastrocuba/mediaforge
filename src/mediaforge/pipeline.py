@@ -27,7 +27,7 @@ from . import __version__
 from . import figure as figures
 from . import script as scriptmd
 from . import source as sources
-from .compose import compose_command
+from .compose import compose_command, late_starts
 from .config import Settings, as_dict
 
 PRODUCT = "mediaforge"
@@ -244,6 +244,11 @@ def narrate(
                 exported = podcast([str(item.repo)], settings, root=root, video_dir=video_dir, runner=runner)
                 result.extend(exported.problems)
                 result.artifacts += exported.artifacts
+            continue
+        # Narrating costs GPU minutes: a script whose screen would stay empty is fixed first.
+        if late := late_starts(scriptmd.parse(item.script.read_text(encoding="utf-8"))):
+            for problem in late:
+                result.add("late-start", f"{item.name}/{item.folder}: {problem}", file=str(item.script))
             continue
         (item.out / "narration.key").unlink(missing_ok=True)
         wanted, retake, failed = scenes, [], False
