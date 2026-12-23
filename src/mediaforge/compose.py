@@ -267,8 +267,9 @@ def scene_html(
         if caption:
             body.append(f'<p class="summary" {_enter(first + 0.5)}>{html.escape(caption)}</p>')
     elif layout == "title":
+        if brand.series:
+            body.append(f'<div class="kicker" {_enter(first)}>{html.escape(brand.series)}</div>')
         body += [
-            f'<div class="kicker" {_enter(first)}>{html.escape(brand.series)}</div>',
             f"<h1 {_enter(first + 0.15)}>{html.escape(book.title)}</h1>",
             f'<div class="rule" {_enter(first + 0.35, "grow")}></div>',
             f'<p class="summary" {_enter(first + 0.5)}>{html.escape(book.summary)}</p>',

@@ -182,3 +182,8 @@ def test_youtube_chapters_last_at_least_ten_seconds_and_need_three() -> None:
     ]
     assert publish.youtube_chapters(_timings(("Title", 0.0, 20.0), ("Close", 20.5, 40.0)), intro=0.0) == []
     assert publish.youtube_chapters({"seconds": 9.0, "scenes": [{"start": 0.0, "end": 9.0}]}, intro=0.0) == []
+
+
+def test_the_first_youtube_chapter_takes_its_name_from_the_setting() -> None:
+    timings = _timings(("Title", 0.0, 12.0), ("Two", 12.5, 30.0), ("Three", 30.5, 60.0))
+    assert publish.youtube_chapters(timings, intro=0.0, first="Introducción")[0] == "0:00 Introducción"

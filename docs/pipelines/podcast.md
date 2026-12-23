@@ -23,9 +23,8 @@ source repository, with the iTunes tags Apple Podcasts and Spotify require (`pub
 
 Unless `publish.podcast_image` names a cover of your own, `publish` draws one at
 `publish.podcast_cover` (default `podcast/cover.png`) in the source repository with DesignForge
-(`designforge.social.podcast_cover`): a 3000 x 3000 square in the brand's theme with `brand.series`
-above the source's title, `publish.podcast_subtitle` (default "Narrated chapters") under it and
-`publish.author` at the foot. The feed points podcast apps at that file on the repository's default
+(`designforge.social.podcast_cover`): a 3000 x 3000 square in the brand's theme with the source's title, `brand.series` above it,
+`publish.podcast_subtitle` under it and `publish.author` at the foot (each left out when empty). The feed points podcast apps at that file on the repository's default
 branch (`https://raw.githubusercontent.com/<owner>/<name>/HEAD/podcast/cover.png`), so commit it with
 the feed. Spotify sends its ownership code to `publish.owner_email`, which the feed shows publicly.
 [`media.lock.json`](../media-lock.md#podcast-feed) describes the feed.

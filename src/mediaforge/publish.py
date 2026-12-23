@@ -68,11 +68,13 @@ def _clock(seconds: float) -> str:
     return f"{hours}:{rest // 60:02d}:{rest % 60:02d}" if hours else f"{rest // 60}:{rest % 60:02d}"
 
 
-def youtube_chapters(timings: dict[str, Any], intro: float, outro: float = 0.0) -> list[str]:
+def youtube_chapters(
+    timings: dict[str, Any], intro: float, outro: float = 0.0, first: str = "Introduction"
+) -> list[str]:
     """``0:00 Introduction`` lines from the script's scenes, as YouTube reads them from a description.
 
     Times are on the video's clock (the narration starts after ``intro``). The first chapter starts
-    at 0:00 and is called Introduction. Every chapter lasts YouTube's 10 seconds at least: a chapter
+    at 0:00 and is called ``first`` (``publish.youtube_intro``). Every chapter lasts YouTube's 10 seconds at least: a chapter
     that would follow the one before too soon starts a moment into its scene, and a scene too short
     for that stays in the chapter before. Fewer than three chapters gives none, as YouTube would ignore them.
     """
@@ -81,7 +83,7 @@ def youtube_chapters(timings: dict[str, Any], intro: float, outro: float = 0.0) 
         return []
     end = float(timings.get("seconds", scenes[-1]["end"])) + intro + outro
     starts = [float(scene["start"]) + intro for scene in scenes]
-    kept = [(0.0, "Introduction")]
+    kept = [(0.0, first)]
     for index, scene in enumerate(scenes[1:], start=1):
         following = starts[index + 1] if index + 1 < len(scenes) else end
         at = float(math.ceil(max(starts[index], kept[-1][0] + CHAPTER_MIN)))
@@ -262,7 +264,7 @@ def publish(
             cover_path = draw_cover(item.repo / pub.podcast_cover, book, settings)
             result.artifacts.append(str(cover_path))
         feed_path.write_text(feed(lock, book, settings, language, now, image), encoding="utf-8")
-        chapters = youtube_chapters(timings, settings.output.intro, settings.output.outro)
+        chapters = youtube_chapters(timings, settings.output.intro, settings.output.outro, pub.youtube_intro)
         description = youtube_description(item, book, settings, links, chapters)
         (item.out / "youtube.txt").write_text(description, encoding="utf-8")
         result.artifacts += [*links.values(), str(lock_path), str(feed_path), str(item.out / "youtube.txt")]
