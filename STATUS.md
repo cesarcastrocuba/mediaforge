@@ -22,7 +22,8 @@ rationale live only in [`docs/decisions.md`](docs/decisions.md).
 ## Next actions
 
 1. With the Owner's go-ahead, `mediaforge publish --yes` for the three overviews and the chapter 1
-   video (release assets, `media.lock.json`, podcast feed), and the YouTube upload by hand
-   (`MF-DEC-008`).
+   video (release assets, `media.lock.json`, podcast feed), then `mediaforge youtube --yes`
+   (private, `MF-DEC-017`) once the Owner's Google OAuth client is set up, and each feed added once
+   in Spotify for Creators.
 2. The next chapter videos, in book order, when the Owner decides to go on.
 3. HandbookForge decides how a book reads `media.lock.json` and serves the feed (Phase 3).

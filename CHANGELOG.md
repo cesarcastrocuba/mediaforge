@@ -7,6 +7,14 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge youtube` uploads a published video to the user's YouTube channel through the YouTube
+  Data API v3 (`MF-DEC-017`): the release's own `video.mp4` (checked against `media.lock.json`),
+  `youtube.txt` as description, `captions.vtt` as captions, `poster.jpg` as thumbnail and an
+  optional playlist, `private` by default. It writes the address to `media.lock.json` and never
+  uploads a video twice; without `--yes` it only says what it would do. New settings
+  `publish.youtube_client`, `youtube_token`, `youtube_privacy`, `youtube_playlist`,
+  `youtube_category` and `youtube_synthetic`; `publish.youtube_channel` now refuses an upload signed
+  in to another channel. No new dependency.
 - `publish` draws the podcast cover with DesignForge (`designforge.social.podcast_cover`, style
   chosen by the Owner 2026-12-23) at `publish.podcast_cover` (default `podcast/cover.png`) in the
   source repository, and the feed points at it (`itunes:image` and RSS `image`) unless

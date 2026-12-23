@@ -81,7 +81,7 @@ class Publish:
     repository: str = ""  # owner/name of the release; empty: the book's own repository
     release: str = "latest"  # the release tag the files go to; latest: the book's latest edition
     disclosure: str = DISCLOSURE  # always shown (MF-DEC-008, MF-DEC-013)
-    youtube_channel: str = ""
+    youtube_channel: str = ""  # a channel id: youtube refuses to upload when signed in to another
     podcast_feed: str = "podcast/{language}.xml"  # the feed's path in the book repository
     author: str = ""  # the podcast's author; empty: the book's author is not guessed, the feed says so
     owner_email: str = ""  # shown in the feed for Apple Podcasts; empty: left out
@@ -89,6 +89,13 @@ class Publish:
     podcast_cover: str = "podcast/cover.png"  # the cover publish draws in the source repository (DesignForge)
     podcast_subtitle: str = ""  # the line under the title on the drawn cover; empty: none
     youtube_intro: str = "Introduction"  # the name of the first YouTube chapter, at 0:00
+    # mediaforge youtube (MF-DEC-017): the user's own Google OAuth client and channel
+    youtube_client: str = ""  # path of the Desktop app OAuth client JSON; keep it out of repositories
+    youtube_token: str = ""  # where the sign-in is kept; empty: youtube-token.json next to config.toml
+    youtube_privacy: str = "private"  # private, unlisted or public: how a video goes up
+    youtube_playlist: str = ""  # a playlist id each uploaded video joins; empty: none
+    youtube_category: str = "27"  # YouTube's category id; 27 is Education
+    youtube_synthetic: bool = False  # YouTube's "altered or synthetic content" label (status.containsSyntheticMedia)
     podcast_category: str = "Technology"
 
 
@@ -201,6 +208,8 @@ def load(
     if settings.sources.kind not in SOURCE_KINDS:
         known = ", ".join(SOURCE_KINDS)
         raise ConfigError(f"sources.kind {settings.sources.kind!r}: MediaForge reads only {known} (MF-DEC-015)")
+    if settings.publish.youtube_privacy not in ("private", "unlisted", "public"):
+        raise ConfigError(f"publish.youtube_privacy {settings.publish.youtube_privacy!r}: private, unlisted or public")
     if not settings.publish.disclosure.strip():
         raise ConfigError("publish.disclosure cannot be empty: the AI-voice note is always shown")
     return settings, sources
@@ -233,7 +242,8 @@ TEMPLATE_NOTES = {
     "# validate fails a video further than duration_tolerance from its target_seconds.",
     "brand": "The DesignForge theme of the scenes, and the series named above the title.",
     "publish": "Where publish uploads (the book's GitHub release), the AI-voice note shown with every video\n"
-    "# (cannot be empty) and the podcast feed (MF-DEC-011). Public values: they appear in the feed.",
+    "# (cannot be empty) and the podcast feed (MF-DEC-011). Public values: they appear in the feed.\n"
+    "# youtube_*: mediaforge youtube (MF-DEC-017); youtube_client is your Google OAuth client file.",
 }
 
 
