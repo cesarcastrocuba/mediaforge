@@ -69,6 +69,11 @@ FAINT_BELOW_DB = 28.0
 # take, after at least BREATH_GAP of silence and no longer than BREATH_SECONDS, is such a breath,
 # however loud: a final word or syllable follows its word without a pause that long.
 BREATH_GAP, BREATH_SECONDS = 0.3, 0.6
+# A sound this short after (or before) BREATH_GAP of silence is a mouth click, however loud and
+# however voiced it sounds: no word is that short. The chapter 4 video kept one, 0.05 s long, 15 dB
+# below the peak and tonal (centroid 960 Hz, flatness 0.00), 0.58 s after the last word of a take,
+# and it was heard at the join.
+CLICK_SECONDS = 0.1
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0
@@ -88,7 +93,8 @@ def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda 
 
     Frames above the floor form sounds, split by gaps of at least ``GAP``; short, quiet sounds at
     either end that ``noisy(start, end)`` finds noise-like are stray noises and are left out, and so
-    is a noise-like sound after the last word that follows a long silence (a breath), however loud.
+    is a noise-like sound after the last word that follows a long silence (a breath), however loud,
+    and a very short sound that long silence parts from the words (a mouth click), however it sounds.
     """
     peak = max(levels)
     gap = max(1, round(GAP / FRAME))
@@ -121,9 +127,26 @@ def speech_span(levels: list[float], noisy: Callable[[int, int], bool] = lambda 
         apart = (start - words[-1][1]) * FRAME >= BREATH_GAP
         return apart and (end - start) * FRAME <= BREATH_SECONDS and noisy(start, end)
 
-    while len(sounds) > 1 and (stray(sounds[-1]) or breath(sounds[-1], sounds[:-1])):
+    def click(sound: list[int], word: list[int] | None) -> bool:
+        start, end = sound
+        if word is None or (end - start) * FRAME > CLICK_SECONDS:
+            return False
+        apart = (start - word[1]) if word[1] <= start else (word[0] - end)
+        return apart * FRAME >= BREATH_GAP
+
+    def last_word(before: list[list[int]]) -> list[int] | None:
+        words = [b for b in before if max(levels[b[0] : b[1]]) >= peak - FAINT_BELOW_DB]
+        return words[-1] if words else None
+
+    def first_word(after: list[list[int]]) -> list[int] | None:
+        words = [b for b in after if max(levels[b[0] : b[1]]) >= peak - FAINT_BELOW_DB]
+        return words[0] if words else None
+
+    while len(sounds) > 1 and (
+        stray(sounds[-1]) or breath(sounds[-1], sounds[:-1]) or click(sounds[-1], last_word(sounds[:-1]))
+    ):
         sounds.pop()
-    while len(sounds) > 1 and stray(sounds[0]):
+    while len(sounds) > 1 and (stray(sounds[0]) or click(sounds[0], first_word(sounds[1:]))):
         sounds.pop(0)
     return sounds[0][0], sounds[-1][1]
 

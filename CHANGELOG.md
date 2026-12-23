@@ -17,6 +17,18 @@ use semantic versioning.
   headings on the video's clock), kept to YouTube's rules: three chapters or more, each 10 seconds
   or longer. The first chapter's name is `publish.youtube_intro` (default "Introduction").
 
+### Fixed
+
+- A figure or list scene no longer stays empty while the narration talks about it (the chapter 4
+  video: Figure 4.4 stayed empty for 16 s). The first item or figure part appears with its scene when
+  its cue comes more than 6 s in, and `late_starts` names such scenes: `narrate` refuses them before
+  spending GPU time, and `compose` and `validate` warn (`late-start`). The script should name the
+  first part within its first 15 spoken words.
+- `narrate` drops a mouth click at either end of a take: a sound of 0.1 s or less that 0.3 s of
+  silence parts from the words, however loud or voiced (the chapter 4 video kept one, 0.05 s long,
+  at a join). The narration cache key includes the tool, so the next `build` of each video narrates
+  it again.
+
 ### Changed
 
 - Neutral defaults, as MediaForge is a product for any source (Owner 2026-12-23): `brand.series` is

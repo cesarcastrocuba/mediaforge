@@ -22,6 +22,8 @@ from typing import Any
 from coreforge.result import Result, Severity
 
 from . import pipeline
+from . import script as scriptmd
+from .compose import late_starts
 from .config import Settings
 
 PRODUCT = "mediaforge"
@@ -165,6 +167,9 @@ def check_video(item: pipeline.Video, settings: Settings, tools: Path, probe: Pr
         error("loudness", f"{integrated:.1f} LUFS, expected {settings.output.loudness:.1f} ± {LOUDNESS_TOLERANCE}")
     if peak > settings.output.true_peak + PEAK_TOLERANCE:
         error("loudness", f"true peak {peak:.1f} dBTP above {settings.output.true_peak:.1f}")
+
+    for problem in late_starts(scriptmd.parse(item.script.read_text(encoding="utf-8"))):
+        warn("late-start", problem)
 
     timings = json.loads((out / "timings.json").read_text(encoding="utf-8"))
     for problem in order_problems(timings, (out / "captions.vtt").read_text(encoding="utf-8"), seconds):

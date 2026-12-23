@@ -282,3 +282,15 @@ def test_captions_share_words_evenly_instead_of_leaving_one_word_alone():
     assert scriptmd.caption_chunks("Short.") == ["Short."]
     assert scriptmd.caption_chunks("") == []
     assert scriptmd.caption_chunks("x" * 50) == ["x" * 50]  # a word longer than a line stays whole
+
+
+def test_speech_span_drops_a_mouth_click_parted_from_the_words():
+    narrate = _narrate()
+    silence, speech, click = [-90.0], [-15.0], [-29.0]
+    # The chapter 4 tail: the last word, 0.58 s of near silence, then a tonal click of 0.05 s.
+    levels = speech * 150 + silence * 58 + click * 5 + silence * 20
+    assert narrate.speech_span(levels, lambda start, end: False) == (0, 150)
+    # The same click before the first word.
+    assert narrate.speech_span(silence * 10 + click * 5 + silence * 40 + speech * 100) == (55, 155)
+    # A short word after a short pause stays.
+    assert narrate.speech_span(speech * 150 + silence * 10 + speech * 8, lambda start, end: False) == (0, 168)

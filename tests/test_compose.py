@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 from mediaforge import cli
-from mediaforge.compose import INTRO, OUTRO, Item, parse_items, read_book, time_items
+from mediaforge.compose import INTRO, OUTRO, Item, late_starts, parse_items, read_book, time_items
+from mediaforge.script import parse
 
 SCRIPT = """---
 book: example-handbook
@@ -163,3 +164,26 @@ def test_captions_follow_the_heard_words_when_timed(tmp_path: Path) -> None:
     cli.compose_command(book, "overview", narration, tmp_path / "project")
     vtt = (tmp_path / "project" / "captions.vtt").read_text()
     assert f"{INTRO + 3.0:06.3f}"[:5] in vtt.split("\n\n")[2]  # the second scene's cue starts on its first word
+
+
+def test_a_late_first_item_appears_with_the_scene():
+    items = parse_items("Decision @record")
+    scene = {
+        "start": 3.0,
+        "end": 20.0,
+        "sentences": [{"text": "A long sentence first, and only then record it.", "start": 3.0, "end": 20.0}],
+    }
+    time_items(items, scene, "")
+    assert items[0].at == 3.0
+
+
+def test_late_starts_names_scenes_whose_first_part_is_spoken_late():
+    intro = " ".join(["word"] * 20)
+    script = parse(
+        "## 1. Title\n\n- layout: title\n\nHello.\n\n"
+        "## 2. Late figure\n\n- layout: figure\n- figure: f\n- reveal: b @brief | q\n\n"
+        f"{intro} and then the brief.\n\n"
+        "## 3. Early list\n\n- screen: Source | Measure\n\nSource first, measure after.\n"
+    )
+    found = late_starts(script)
+    assert len(found) == 1 and found[0].startswith("scene 2:") and "'brief'" in found[0]

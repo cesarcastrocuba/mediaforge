@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from coreforge.result import Result
+from coreforge.result import Result, Severity
 from designforge.assets import asset_dir
 from designforge.themes import theme_dir
 
@@ -49,6 +49,11 @@ OUTRO = Output.outro  # seconds the closing stays on screen after the last word
 ENTER = 0.6  # seconds an element takes to come in
 FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
 LAYOUTS = ("title", "statement", "list", "diagram", "figure", "closing")
+# The first item or figure part appears at most this many seconds into its scene, or the screen stays
+# empty while the narration talks about it (the chapter 4 video: Figure 4.4 stayed empty for 16 s).
+# At the narrator's pace of about 2.5 words a second, the script names it within the first 15 words.
+FIRST_SECONDS = 6.0
+WORDS_PER_SECOND = 2.5
 SHAPES = ("boxes", "columns", "flow")
 
 
@@ -121,6 +126,7 @@ def time_items(items: list[Item], scene: dict[str, Any], text: str) -> None:
             at = max(start + (end - start) * 0.8 * index / max(len(items), 1), previous)
         # A spoken cue wins on its own, even when it comes before the cue of an item to its left.
         item.at = previous = at
+    _first_on_time(items, start, end)
 
 
 def time_steps(steps: list[figures.Step], scene: dict[str, Any], text: str) -> None:
@@ -133,6 +139,48 @@ def time_steps(steps: list[figures.Step], scene: dict[str, Any], text: str) -> N
         if at is None:
             at = max(start + (end - start) * 0.8 * (index + 1) / (len(steps) + 1), previous)
         step.at = previous = at
+    _first_on_time(steps, start, end)
+
+
+def _first_on_time(parts: list[Any], start: float, end: float) -> None:
+    """A scene never stays empty while it is spoken: when the first item or step would come more than
+    ``FIRST_SECONDS`` into the scene, it appears with the scene instead (``late_starts`` warns of it)."""
+    if parts and parts[0].at > start + FIRST_SECONDS:
+        parts[0].at = start
+
+
+def words_before(text: str, word: str) -> int | None:
+    """How many words are spoken before ``word`` first is, in ``text``; None when it is not spoken."""
+    found = re.search(r"\b" + re.escape(word), text, flags=re.IGNORECASE) if word else None
+    return len(text[: found.start()].split()) if found else None
+
+
+def late_starts(script: scriptmd.Script) -> list[str]:
+    """Scenes whose first item or figure part is spoken more than ``FIRST_SECONDS`` into them.
+
+    The screen would stay empty while the narration talks; ``compose`` shows that part with the
+    scene, but the parts after it still come late, so the spoken text should name it early.
+    """
+    limit = round(FIRST_SECONDS * WORDS_PER_SECOND)
+    found = []
+    for scene in script.scenes:
+        layout = scene.fields.get("layout", "list")
+        if layout in ("title", "closing"):
+            continue
+        if layout == "figure":
+            steps = figures.parse_reveal(scene.fields.get("reveal", ""))
+            cue = steps[0].cue if steps else ""
+        else:
+            items = parse_items(scene.fields.get("screen", ""))
+            cue = (items[0].cue or (items[0].label.split() or [""])[0]) if items else ""
+        before = words_before(scene.text, cue)
+        if before is not None and before > limit:
+            found.append(
+                f"scene {scene.number}: its first part appears after {before} spoken words ({cue!r}), "
+                f"about {before / WORDS_PER_SECOND:.0f} s of an empty screen; name it within the first "
+                f"{limit} words, or cue the first part on an earlier word"
+            )
+    return found
 
 
 def chapter_heading(markdown: str) -> str:
@@ -514,6 +562,8 @@ def compose_command(book: Path, folder: str, narration: Path, out: Path, setting
         result.add("bad-subject", problem, file=str(script_path))
     if result.problems:
         return result
+    for problem in late_starts(script):
+        result.add("late-start", problem, Severity.WARNING, file=str(script_path))
     try:
         result.data.update(compose(script_path, book, narration, out, settings))
     except ValueError as exc:
