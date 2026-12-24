@@ -36,6 +36,7 @@ from coreforge.result import Result, Severity
 from designforge.assets import asset_dir
 from designforge.themes import theme_dir
 
+from . import card as cards
 from . import figure as figures
 from . import script as scriptmd
 from . import source as sources
@@ -48,7 +49,7 @@ INTRO = Output.intro  # seconds of the title on screen before the narration star
 OUTRO = Output.outro  # seconds the closing stays on screen after the last word
 ENTER = 0.6  # seconds an element takes to come in
 FONTS = ("Inter-Regular.woff2", "Inter-SemiBold.woff2", "Inter-Bold.woff2")
-LAYOUTS = ("title", "statement", "list", "diagram", "figure", "closing")
+LAYOUTS = ("title", "statement", "list", "diagram", "figure", "card", "closing")
 # The first item or figure part appears at most this many seconds into its scene, or the screen stays
 # empty while the narration talks about it (the chapter 4 video: Figure 4.4 stayed empty for 16 s).
 # At the narrator's pace of about 2.5 words a second, the script names it within the first 15 words.
@@ -167,7 +168,7 @@ def late_starts(script: scriptmd.Script) -> list[str]:
         layout = scene.fields.get("layout", "list")
         if layout in ("title", "closing"):
             continue
-        if layout == "figure":
+        if layout in ("figure", "card"):
             steps = figures.parse_reveal(scene.fields.get("reveal", ""))
             cue = steps[0].cue if steps else ""
         else:
@@ -194,9 +195,60 @@ def chapter_heading(markdown: str) -> str:
 STAGGER = 0.15  # seconds between the parts that come in on the same step
 DRAW = 0.7  # seconds an edge's line takes to draw from its tail to its head
 EASE = "cubic-bezier(.2,.7,.2,1)"
+CARD_VIEW = (1600, 740)  # the card scene's drawing area, in design pixels
+CARD_ZOOM = 2.6  # the closest the camera comes to a card, in times the whole card
+MOVE = 0.9  # seconds the camera takes to move
+HOLD = 2.5  # seconds the whole card is on screen at the end of its scene
 
 
-def _staged_svg(figure: figures.Figure, offsets: dict[int, float], origin: float = 0.0, effects: bool = True) -> str:
+def _camera(
+    card: cards.Card, offsets: dict[int, float], origin: float, length: float, name: str
+) -> tuple[str, str, str]:
+    """A card scene's camera: the card's ``viewBox`` widened to the drawing area, and a CSS
+    animation (its ``@keyframes`` and the ``style`` of the group that holds the card) that moves
+    in on each step's parts when they appear and back out to the whole card ``HOLD`` seconds
+    before the scene ends. A step that would be on screen for less than a second and a half is
+    shown from the whole card. Like the parts' entrances, it runs on the video's clock, paused."""
+    width, height = card.size
+    aspect = CARD_VIEW[0] / CARD_VIEW[1]
+    if width / height < aspect:
+        view = (-(height * aspect - width) / 2, 0.0, height * aspect, height)
+    else:
+        view = (0.0, -(width / aspect - height) / 2, width, width / aspect)
+    whole = (0.0, 0.0, 1.0)
+    out = max(length - HOLD - MOVE, 0.0)
+    stops: list[tuple[float, tuple[float, float, float]]] = [(0.0, whole)]
+    for index, step in enumerate(card.steps, start=1):
+        at = offsets[index]
+        following = offsets.get(index + 1, out)
+        if min(following, out) - at < 1.5:
+            continue
+        stops.append((at, cards.focus(card, step.names, view, CARD_ZOOM)))
+    if len(stops) > 1:
+        stops.append((out, whole))
+    frames: list[str] = []
+    previous = whole
+    for at, target in stops:
+        for moment, where in ((at, previous), (min(at + MOVE, length), target)):
+            x, y, scale = where
+            percent = 100 * moment / length if length else 0
+            frames.append(
+                f"{percent:.3f}% {{ transform: translate({x:.2f}px, {y:.2f}px) scale({scale:.4f}); "
+                "animation-timing-function: ease-in-out; }"
+            )
+        previous = target
+    keyframes = f"@keyframes {name} {{ {' '.join(frames)} }}"
+    box = " ".join(f"{v:.2f}" for v in view)
+    style = (
+        f"transform-box: view-box; transform-origin: 0 0; "
+        f"animation: {name} {length:.3f}s linear {origin:.2f}s both; animation-play-state: paused"
+    )
+    return box, f"<style>{keyframes}</style>", style
+
+
+def _staged_svg(
+    figure: figures.Figure | cards.Card, offsets: dict[int, float], origin: float = 0.0, effects: bool = True
+) -> str:
     """The figure's SVG with every part's entrance at its step's time.
 
     ``offsets`` are on the scene's clock and ``origin`` is the scene's start in the video: the
@@ -290,7 +342,7 @@ def scene_html(
     lead: float = LEAD,
     brand: Brand | None = None,
     disclosure: str = DISCLOSURE,
-    figure: figures.Figure | None = None,
+    figure: figures.Figure | cards.Card | None = None,
     effects: bool = True,
 ) -> str:
     brand = brand or Brand()
@@ -334,7 +386,7 @@ def scene_html(
         if layout == "statement":
             body.append(f'<div class="row statement">{"".join(_item_html(i, "word") for i in items)}</div>')
         elif layout == "figure":
-            if figure is None:
+            if not isinstance(figure, figures.Figure):
                 raise ValueError(f"scene {scene.number}: a figure scene needs - figure: and - reveal:")
             time_steps(figure.steps, timing, scene.text)
             offsets = {0: first + 0.2}
@@ -347,6 +399,21 @@ def scene_html(
             caption = scene.fields.get("caption", "") or label
             if caption:
                 body.append(f'<p class="caption" {_enter(first + 0.4)}>{html.escape(caption)}</p>')
+        elif layout == "card":
+            if not isinstance(figure, cards.Card):
+                raise ValueError(f"scene {scene.number}: a card scene needs - card: and - reveal:")
+            time_steps(figure.steps, timing, scene.text)
+            offsets = {0: first + 0.2}
+            for index, step in enumerate(figure.steps, start=1):
+                offsets[index] = max(step.at - start, first + 0.4)
+            svg = _staged_svg(figure, offsets, start, effects)
+            if figure.size[0] and figure.size[1]:
+                box, keyframes, style = _camera(figure, offsets, start, end - start, f"camera-{scene.number:02d}")
+                svg = re.sub(r'viewBox="[^"]*"', f'viewBox="{box}"', svg, count=1)
+                svg = re.sub(r"(<svg\b[^>]*>)", rf'\1<g class="camera" style="{style}">', svg, count=1)
+                svg = svg[: svg.rindex("</svg>")] + "</g></svg>"
+                body.append(keyframes)
+            body.append(f'<div class="artwork refcard" {_enter(first + 0.2, "fade")}>{svg}</div>')
         elif layout == "list":
             short = all(not i.detail and len(i.label) <= 28 for i in items)
             kind = "tag" if short else "card"
@@ -364,12 +431,12 @@ def scene_html(
                 parts.append(_item_html(item, "box", f" {shape}"))
             columns = f' style="grid-template-columns: repeat({min(len(items), 4)}, 1fr)"' if shape == "boxes" else ""
             body.append(f'<div class="diagram {shape}"{columns}>{"".join(parts)}</div>')
-        caption = scene.fields.get("caption", "") if layout != "figure" else ""
+        caption = scene.fields.get("caption", "") if layout not in ("figure", "card") else ""
         if caption:
             last = max([i.at for i in items] + [first]) + 0.3
             body.append(f'<p class="caption" {_enter(last)}>{html.escape(caption)}</p>')
     return (
-        f'<section id="scene-{scene.number:02d}" class="clip scene {layout}" data-start="{start:.3f}" '
+        f'<section id="scene-{scene.number:02d}" class="clip scene {"refcard" if layout == "card" else layout}" data-start="{start:.3f}" '
         f'data-duration="{end - start:.3f}" data-track-index="0">{"".join(body)}</section>'
     )
 
@@ -423,6 +490,10 @@ h1 {{ font-size: 112px; font-weight: 700; line-height: 1.04; letter-spacing: -.0
 .artwork svg text {{ font-family: "Liberation Sans", Arial, Helvetica, sans-serif; }}
 .artwork svg g[data-df-step] {{ transform-box: fill-box; transform-origin: center; }}
 .scene.figure {{ top: 96px; height: 820px; justify-content: flex-start; gap: 24px; }}
+.scene.refcard {{ top: 96px; height: 820px; justify-content: flex-start; gap: 24px; }}
+.artwork.refcard {{ flex: none; width: {CARD_VIEW[0]}px; height: {CARD_VIEW[1]}px; }}
+.artwork.refcard svg {{ overflow: hidden; }}
+.artwork.refcard svg text {{ font-family: Inter, "Liberation Sans", Arial, Helvetica, sans-serif; }}
 .arrow {{ font-size: 64px; font-weight: 700; color: {color["accent"]}; }}
 .hl {{ background: {color["accent_solid"]}; border-color: {color["accent_solid"]}; color: {color["on_solid"]}; }}
 .hl .detail {{ color: {color["on_solid"]}; opacity: .9; }}
@@ -482,8 +553,13 @@ def compose(
     chapter = repo / script.meta["subject.source"] if script.meta.get("subject.source") else None
     if chapter and chapter.is_file():
         book.heading = chapter_heading(chapter.read_text(encoding="utf-8"))
-    drawn: dict[int, figures.Figure] = {}
+    drawn: dict[int, figures.Figure | cards.Card] = {}
     for scene in script.scenes:
+        if scene.fields.get("layout") == "card":
+            name = scene.fields.get("card", "")
+            if not name:
+                raise ValueError(f"scene {scene.number}: a card scene needs - card: <name in {source.cards_folder}>")
+            drawn[scene.number] = cards.load(source, name, scene.fields.get("reveal", ""), f"s{scene.number:02d}-")
         if scene.fields.get("layout") == "figure":
             name = scene.fields.get("figure", "")
             if not name:
