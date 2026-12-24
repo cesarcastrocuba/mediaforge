@@ -7,6 +7,11 @@ use semantic versioning.
 
 ### Added
 
+- A `card` scene shows one of the source's reference cards, a DiagramForge card drawn with its
+  parts (`<g data-part>`, DiagramForge 0.9.0), and reveals each part as the narration names it
+  (`- card:` and `- reveal:`, as in a figure scene). Cards are read from `cards.folder` in
+  `mediaforge.yaml` (`cards/` by default). Changing `compose.py` or the new `card.py` renders every
+  video again.
 - `mediaforge youtube` uploads a published video to the user's YouTube channel through the YouTube
   Data API v3 (`MF-DEC-017`): the release's own `video.mp4` (checked against `media.lock.json`),
   `youtube.txt` as description, `captions.vtt` as captions, `poster.jpg` as thumbnail and an

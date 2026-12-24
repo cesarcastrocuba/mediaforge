@@ -24,6 +24,7 @@ from coreforge.result import Result, Severity
 from diagramforge import __version__ as diagramforge_version
 
 from . import __version__
+from . import card as cards
 from . import figure as figures
 from . import script as scriptmd
 from . import source as sources
@@ -184,8 +185,9 @@ def video_key(item: Video, settings: Settings, tools: Path) -> str:
     extra += [origin.figure(name) for name in drawn]
     if drawn:
         extra += origin.style_files()  # the house style
-    inputs += [path for path in extra if path.is_file()]  # compose reports a missing figure
-    code = [Path(__file__).with_name(name) for name in ("compose.py", "figure.py")]
+    extra += [origin.card(name) for name in cards.names([scene.fields for scene in parsed.scenes])]
+    inputs += [path for path in extra if path.is_file()]  # compose reports a missing figure or card
+    code = [Path(__file__).with_name(name) for name in ("compose.py", "figure.py", "card.py")]
     code.append(tools / "render" / "package-lock.json")
     versions = f"{__version__}|diagramforge {diagramforge_version}"
     return digest(*inputs, *code, json.dumps(as_dict(settings)["output"], sort_keys=True), versions)

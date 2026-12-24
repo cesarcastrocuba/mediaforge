@@ -11,6 +11,8 @@ A source repository holds video scripts at ``video/<folder>/script.md``. It desc
     figures:
       folder: diagrams                           # Graphviz sources of figure scenes
       style: transparent                         # a DiagramForge house style
+    cards:
+      folder: cards                              # reference cards (SVG with parts) of card scenes
 
 Without ``mediaforge.yaml``, a HandbookForge ``book.yaml`` is read (title, ``catalog.summary``,
 ``repository.url``), so the handbooks change nothing. Only Git repositories are sources today
@@ -32,6 +34,7 @@ DESCRIPTOR = "mediaforge.yaml"
 BOOK = "book.yaml"
 KINDS = ("repository",)  # MF-DEC-015: the kinds of source MediaForge reads
 FIGURES = "assets/diagrams/src"  # the handbooks' figure folder, the default
+CARDS = "cards"  # where card scenes find their cards, the default
 
 
 class SourceError(ValueError):
@@ -48,11 +51,16 @@ class Source:
     language: str = "en"
     figures_folder: str = FIGURES
     figures_style: str = ""  # a DiagramForge style; empty: the book's render manifest, else the default
+    cards_folder: str = CARDS
     descriptor: str = DESCRIPTOR  # the file it was described by
 
     def figure(self, name: str) -> Path:
         """The Graphviz source of the figure ``name``."""
         return self.root / self.figures_folder / f"{name}.dot"
+
+    def card(self, name: str) -> Path:
+        """The reference card ``name`` (an SVG drawn with its parts)."""
+        return self.root / self.cards_folder / f"{name}.svg"
 
     def style(self) -> str:
         """The DiagramForge house style the figures are drawn in."""
@@ -123,6 +131,7 @@ def read(root: Path) -> Source:
             language=values.get("language", "en"),
             figures_folder=values.get("figures.folder", FIGURES),
             figures_style=values.get("figures.style", ""),
+            cards_folder=values.get("cards.folder", CARDS),
             descriptor=DESCRIPTOR,
         )
     if (root / BOOK).is_file():

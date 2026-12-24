@@ -63,6 +63,7 @@ environment, artifact, response and measure.
 | `screen` | The items on screen, separated by `\|` (see below) |
 | `shape` | For a `diagram` scene: `boxes` (default), `columns` or `flow` |
 | `figure`, `reveal` | For a `figure` scene: the source's figure and the order its parts appear |
+| `card`, `reveal` | For a `card` scene: the source's reference card and the order its parts appear |
 
 | Layout | What it draws |
 | --- | --- |
@@ -71,6 +72,7 @@ environment, artifact, response and measure.
 | `list` | Cards, one per item |
 | `diagram` | The items as boxes, columns or a left-to-right flow with arrows (`shape`) |
 | `figure` | One of the source's own Graphviz figures, revealed part by part |
+| `card` | One of the source's reference cards, revealed part by part |
 | `closing` | The source's title and address, the items as tags and the AI-voice note |
 
 ### Items
@@ -133,3 +135,25 @@ whether it is installed.
 
 The effects are CSS animations with fixed delays: HyperFrames seeks them frame by frame, so the
 same script, narration and settings always give the same video.
+
+## Cards
+
+A video can show a reference card of its source, a one-page view of a chapter, and reveal it part
+by part as the narration names each part:
+
+```markdown
+- layout: card
+- card: ch4
+- reveal: main @checklist | panel-info @what | panel-takeaways @authority | sections @sections
+```
+
+- `card` is the file's name, without `.svg`, in the card folder: `cards/` by default,
+  `cards.folder` in `mediaforge.yaml`. The card is a DiagramForge card drawn with its parts
+  (`render_card_svg(card, id_prefix=..., parts=True)`): each part is a `<g data-part="...">` group.
+- `reveal` works as in a figure scene. The parts are `header`, `main` (the table, comparison,
+  checklist or other main block), `panel-<kind>` (`panel-info` is "What it is",
+  `panel-takeaways`, `panel-when`, and others by the card), `sections` and `footer`. A part the plan
+  leaves out, such as the header, is there from the start. An unknown part, a missing card or a
+  card drawn without parts fails `compose`, which lists the parts the card has.
+- Every word on the card is the source's own; the narration says what it points at, and only part
+  of it.
