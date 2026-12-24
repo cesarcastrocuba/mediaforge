@@ -13,6 +13,7 @@ A source repository holds video scripts at ``video/<folder>/script.md``. It desc
       style: transparent                         # a DiagramForge house style
     cards:
       folder: cards                              # reference cards (SVG with parts) of card scenes
+      file: "{name}.svg"                         # a card's file name in that folder
 
 Without ``mediaforge.yaml``, a HandbookForge ``book.yaml`` is read (title, ``catalog.summary``,
 ``repository.url``), so the handbooks change nothing. Only Git repositories are sources today
@@ -35,6 +36,11 @@ BOOK = "book.yaml"
 KINDS = ("repository",)  # MF-DEC-015: the kinds of source MediaForge reads
 FIGURES = "assets/diagrams/src"  # the handbooks' figure folder, the default
 CARDS = "cards"  # where card scenes find their cards, the default
+CARD_FILE = "{name}.svg"  # a card's file name, the default
+# A HandbookForge book draws its cards when the book is built, not in its repository: in the
+# site's card folder, a copy with parts of the light landscape card of each chapter.
+BOOK_CARDS = "handbook-render/cards/web"
+BOOK_CARD_FILE = "{name}-landscape-light.svg"
 
 
 class SourceError(ValueError):
@@ -52,6 +58,7 @@ class Source:
     figures_folder: str = FIGURES
     figures_style: str = ""  # a DiagramForge style; empty: the book's render manifest, else the default
     cards_folder: str = CARDS
+    cards_file: str = CARD_FILE
     descriptor: str = DESCRIPTOR  # the file it was described by
 
     def figure(self, name: str) -> Path:
@@ -60,7 +67,7 @@ class Source:
 
     def card(self, name: str) -> Path:
         """The reference card ``name`` (an SVG drawn with its parts)."""
-        return self.root / self.cards_folder / f"{name}.svg"
+        return self.root / self.cards_folder / self.cards_file.replace("{name}", name)
 
     def style(self) -> str:
         """The DiagramForge house style the figures are drawn in."""
@@ -132,6 +139,7 @@ def read(root: Path) -> Source:
             figures_folder=values.get("figures.folder", FIGURES),
             figures_style=values.get("figures.style", ""),
             cards_folder=values.get("cards.folder", CARDS),
+            cards_file=values.get("cards.file", CARD_FILE),
             descriptor=DESCRIPTOR,
         )
     if (root / BOOK).is_file():
@@ -145,6 +153,8 @@ def read(root: Path) -> Source:
             site=pages or url,
             repository=name,
             language=values.get("language", "en"),
+            cards_folder=BOOK_CARDS,
+            cards_file=BOOK_CARD_FILE,
             descriptor=BOOK,
         )
     raise SourceError(f"{root} is not a source: it has neither {DESCRIPTOR} nor {BOOK}")

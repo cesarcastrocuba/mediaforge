@@ -11,6 +11,7 @@ import pytest
 from mediaforge import card as cards
 from mediaforge import cli
 from mediaforge import figure as figures
+from mediaforge import source as sources
 from mediaforge.compose import late_starts
 from mediaforge.script import parse
 
@@ -97,8 +98,8 @@ def _inputs(tmp_path: Path, script: str = SCRIPT) -> tuple[Path, Path]:
     (book / "manuscript" / "chapters" / "ch04-governance.qmd").write_text(
         "# 4. Architecture Governance\n", encoding="utf-8"
     )
-    (book / "cards").mkdir()
-    (book / "cards" / "ch4.svg").write_text(CARD, encoding="utf-8")
+    (book / "handbook-render" / "cards" / "web").mkdir(parents=True)
+    (book / "handbook-render" / "cards" / "web" / "ch4-landscape-light.svg").write_text(CARD, encoding="utf-8")
     narration = tmp_path / "narration"
     narration.mkdir()
     (narration / "narration.wav").write_bytes(b"RIFF")
@@ -144,3 +145,19 @@ def test_compose_reports_an_unknown_part_or_a_missing_card(tmp_path: Path) -> No
     book, narration = _inputs(tmp_path / "b", SCRIPT.replace("card: ch4", "card: missing"))
     result = cli.compose_command(book, "ch04-governance", narration, tmp_path / "c")
     assert [p.code for p in result.problems] == ["bad-script"]
+    assert "missing-landscape-light.svg not found" in result.problems[0].message
+    assert "book-html.zip" in result.problems[0].message
+
+
+def test_where_a_source_keeps_its_cards(tmp_path: Path) -> None:
+    (tmp_path / "book").mkdir()
+    (tmp_path / "book" / "book.yaml").write_text(BOOK, encoding="utf-8")
+    book = sources.read(tmp_path / "book")
+    assert book.card("ch3") == tmp_path / "book" / "handbook-render/cards/web/ch3-landscape-light.svg"
+    (tmp_path / "course").mkdir()
+    (tmp_path / "course" / "mediaforge.yaml").write_text('title: "Course"\n', encoding="utf-8")
+    assert sources.read(tmp_path / "course").card("intro") == tmp_path / "course" / "cards" / "intro.svg"
+    (tmp_path / "course" / "mediaforge.yaml").write_text(
+        'title: "Course"\ncards:\n  folder: site/cards\n  file: "{name}-light.svg"\n', encoding="utf-8"
+    )
+    assert sources.read(tmp_path / "course").card("intro") == tmp_path / "course" / "site/cards/intro-light.svg"

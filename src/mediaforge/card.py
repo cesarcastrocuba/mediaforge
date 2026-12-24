@@ -65,7 +65,10 @@ def load(origin: sources.Source, name: str, plan: str, prefix: str) -> Card:
     """The card ``name`` of a source repository, staged by ``plan`` (a ``reveal`` bullet)."""
     path = origin.card(name)
     if not path.is_file():
-        raise ValueError(f"card {name!r}: {path} not found")
+        raise ValueError(
+            f"card {name!r}: {path} not found. Cards are drawn when the source is built: build it, or"
+            " unpack its published site (for a handbook, book-html.zip of its release) into the source folder"
+        )
     steps = figures.parse_reveal(plan)
     if not steps:
         raise ValueError(f"card {name!r} needs a reveal: bullet with at least one step")
