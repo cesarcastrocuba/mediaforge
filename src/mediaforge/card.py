@@ -131,8 +131,8 @@ def load(origin: sources.Source, name: str, plan: str, prefix: str) -> Card:
     path = origin.card(name)
     if not path.is_file():
         raise ValueError(
-            f"card {name!r}: {path} not found. Cards are drawn when the source is built: build it, or"
-            " unpack its published site (for a handbook, book-html.zip of its release) into the source folder"
+            f"card {name!r}: {path} not found. Cards are drawn when the source is built: put its built or"
+            " published site there (for a handbook, unpack book-html.zip of its release into _site/)"
         )
     steps = figures.parse_reveal(plan)
     if not steps:

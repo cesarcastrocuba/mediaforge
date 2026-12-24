@@ -149,13 +149,14 @@ by part as the narration names each part:
 
 - `card` names the card: the file `cards.file` (`{name}.svg` by default) in `cards.folder`
   (`cards/` by default), both set in `mediaforge.yaml` ([sources](sources.md)). A handbook's cards
-  are `handbook-render/cards/web/<name>-landscape-light.svg`, with `ch1`, `ch2`... as names. The
+  are `_site/handbook-render/cards/web/<name>-landscape-light.svg`, with `ch1`, `ch2`... as names. The
   card is a DiagramForge card drawn with its parts (`render_card_svg(card, id_prefix=...,
   parts=True)`): each part is a `<g data-part="...">` group. Its fonts are the video's own, so only
   the SVG is read.
-- A card is often drawn when the source is built, not kept in its repository. Build the source
-  first, or unpack its published site into the source folder (for a handbook, `book-html.zip` from
-  the release of the edition the script names); a missing card fails `compose` and says so.
+- A card is often drawn when the source is built, not kept in its repository. Put the built or
+  published site where `cards.folder` points: for a handbook, unpack `book-html.zip` from the
+  release of the edition the script names into the book's `_site/` folder, which Git ignores. A
+  missing card fails `compose` and says so.
 - `reveal` works as in a figure scene. The parts are `header`, `main` (the table, comparison,
   checklist or other main block), `panel-<kind>` (`panel-info` is "What it is",
   `panel-takeaways`, `panel-when`, and others by the card), `sections` and `footer`. A part the plan

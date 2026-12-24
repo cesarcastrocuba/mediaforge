@@ -122,8 +122,10 @@ def _inputs(tmp_path: Path, script: str = SCRIPT) -> tuple[Path, Path]:
     (book / "manuscript" / "chapters" / "ch04-governance.qmd").write_text(
         "# 4. Architecture Governance\n", encoding="utf-8"
     )
-    (book / "handbook-render" / "cards" / "web").mkdir(parents=True)
-    (book / "handbook-render" / "cards" / "web" / "ch4-landscape-light.svg").write_text(CARD, encoding="utf-8")
+    (book / "_site" / "handbook-render" / "cards" / "web").mkdir(parents=True)
+    (book / "_site" / "handbook-render" / "cards" / "web" / "ch4-landscape-light.svg").write_text(
+        CARD, encoding="utf-8"
+    )
     narration = tmp_path / "narration"
     narration.mkdir()
     (narration / "narration.wav").write_bytes(b"RIFF")
@@ -181,7 +183,7 @@ def test_where_a_source_keeps_its_cards(tmp_path: Path) -> None:
     (tmp_path / "book").mkdir()
     (tmp_path / "book" / "book.yaml").write_text(BOOK, encoding="utf-8")
     book = sources.read(tmp_path / "book")
-    assert book.card("ch3") == tmp_path / "book" / "handbook-render/cards/web/ch3-landscape-light.svg"
+    assert book.card("ch3") == tmp_path / "book" / "_site/handbook-render/cards/web/ch3-landscape-light.svg"
     (tmp_path / "course").mkdir()
     (tmp_path / "course" / "mediaforge.yaml").write_text('title: "Course"\n', encoding="utf-8")
     assert sources.read(tmp_path / "course").card("intro") == tmp_path / "course" / "cards" / "intro.svg"

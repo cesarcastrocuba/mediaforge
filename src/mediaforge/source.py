@@ -37,9 +37,10 @@ KINDS = ("repository",)  # MF-DEC-015: the kinds of source MediaForge reads
 FIGURES = "assets/diagrams/src"  # the handbooks' figure folder, the default
 CARDS = "cards"  # where card scenes find their cards, the default
 CARD_FILE = "{name}.svg"  # a card's file name, the default
-# A HandbookForge book draws its cards when the book is built, not in its repository: in the
-# site's card folder, a copy with parts of the light landscape card of each chapter.
-BOOK_CARDS = "handbook-render/cards/web"
+# A HandbookForge book draws its cards when the book is built, not in its repository: its site
+# (book-html.zip of each release) holds a copy with parts of each light landscape card. Unpacked
+# into the book's _site/ folder, which Git ignores, the cards are where MediaForge reads them.
+BOOK_CARDS = "_site/handbook-render/cards/web"
 BOOK_CARD_FILE = "{name}-landscape-light.svg"
 
 

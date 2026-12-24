@@ -35,7 +35,7 @@ figures:                                       # optional
 | `language` | The language of the narration and captions | `en` | `language` |
 | `figures.folder` | The folder of the Graphviz sources that `figure` scenes draw | `assets/diagrams/src` | `assets/diagrams/src` |
 | `figures.style` | The DiagramForge style, `classic` or `transparent` | The style in the repository's DiagramForge render manifest | same |
-| `cards.folder` | The folder of the reference cards that `card` scenes show | `cards` | `handbook-render/cards/web` |
+| `cards.folder` | The folder of the reference cards that `card` scenes show | `cards` | `_site/handbook-render/cards/web` |
 | `cards.file` | A card's file name in that folder; `{name}` is the scene's `card` | `{name}.svg` | `{name}-landscape-light.svg` |
 
 Only plain `key: "value"` lines and one level of nesting are read; a `#` starts a comment.
