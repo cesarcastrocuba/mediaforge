@@ -161,5 +161,9 @@ by part as the narration names each part:
   `panel-takeaways`, `panel-when`, and others by the card), `sections` and `footer`. A part the plan
   leaves out, such as the header, is there from the start. An unknown part, a missing card or a
   card drawn without parts fails `compose`, which lists the parts the card has.
+- A card is a dense page, so the camera moves in on each step's parts as they appear, as close as
+  the drawing area allows (at most 2.6 times the whole card), and back out to the whole card 2.5
+  seconds before the scene ends. A step on screen for less than a second and a half is shown from
+  the whole card.
 - Every word on the card is the source's own; the narration says what it points at, and only part
   of it.

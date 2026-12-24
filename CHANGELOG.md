@@ -15,7 +15,8 @@ use semantic versioning.
   parts (`<g data-part>`, DiagramForge 0.9.0), and reveals each part as the narration names it
   (`- card:` and `- reveal:`, as in a figure scene). Cards are read from `cards.folder` and
   `cards.file` in `mediaforge.yaml` (`cards/{name}.svg` by default; a handbook's built
-  `handbook-render/cards/web/{name}-landscape-light.svg`). Changing `compose.py` or the new `card.py` renders every
+  `handbook-render/cards/web/{name}-landscape-light.svg`). The camera moves in on each step's parts as they appear,
+  so their text can be read, and back out to the whole card before the scene ends. Changing `compose.py` or the new `card.py` renders every
   video again.
 - `mediaforge youtube` uploads a published video to the user's YouTube channel through the YouTube
   Data API v3 (`MF-DEC-017`): the release's own `video.mp4` (checked against `media.lock.json`),

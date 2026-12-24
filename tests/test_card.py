@@ -18,11 +18,15 @@ from mediaforge.script import parse
 # A card as DiagramForge draws it with parts=True (render_card_svg(card, id_prefix="ch4", parts=True)).
 CARD = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">'
-    '<g id="ch4-header" data-part="header"><text>Architecture Governance</text></g>'
-    '<g id="ch4-main" data-part="main"><text>Review checklist</text></g>'
-    '<g id="ch4-panel-info" data-part="panel-info"><text>What it is</text></g>'
-    '<g id="ch4-panel-takeaways" data-part="panel-takeaways"><text>Key takeaways</text></g>'
-    '<g id="ch4-sections" data-part="sections"><text>Sections</text></g>'
+    '<g id="ch4-header" data-part="header"><rect x="20" y="20" width="1160" height="100"/>'
+    '<text x="40" y="70" font-size="20">Architecture Governance</text></g>'
+    '<g id="ch4-main" data-part="main"><rect x="20" y="140" width="780" height="520"/><text>Review checklist</text></g>'
+    '<g id="ch4-panel-info" data-part="panel-info"><rect x="820" y="140" width="360" height="110"/>'
+    "<text>What it is</text></g>"
+    '<g id="ch4-panel-takeaways" data-part="panel-takeaways"><rect x="820" y="270" width="360" height="390"/>'
+    "<text>Key takeaways</text></g>"
+    '<g id="ch4-sections" data-part="sections"><svg x="20" y="690" width="15" height="15"/>'
+    '<text x="1180" y="702" font-size="10" text-anchor="end">1.1 Scope</text></g>'
     "</svg>"
 )
 
@@ -73,6 +77,26 @@ def test_stage_refuses_unknown_parts_repeated_parts_and_cards_without_parts() ->
         cards.stage(CARD, figures.parse_reveal("main @a | main @b"))
     with pytest.raises(ValueError, match="parts=True"):
         cards.stage("<svg><text>flat</text></svg>", figures.parse_reveal("main @a"))
+
+
+def test_where_each_part_is_drawn() -> None:
+    size, found = cards.boxes(CARD)
+    assert size == (1200.0, 760.0)
+    assert found["main"] == (20.0, 140.0, 800.0, 660.0)
+    assert found["header"] == (20.0, 20.0, 1180.0, 120.0)
+    left, top, right, bottom = found["sections"]  # an icon and a right-aligned line of text
+    assert (left, top, right) == (20.0, 690.0, 1180.0) and bottom == pytest.approx(705.0)
+
+
+def test_the_camera_shows_a_part_as_large_as_fits_and_no_closer_than_allowed() -> None:
+    size, found = cards.boxes(CARD)
+    card = cards.Card("ch4", CARD, [], cards.parts(CARD), size, found)
+    view = (0.0, 0.0, 1200.0, 760.0)
+    x, y, scale = cards.focus(card, ["main"], view, 3.0)
+    assert scale == pytest.approx(760 / 544)  # the main block and its margin fill the height
+    assert scale * 410 + x == pytest.approx(600) and scale * 400 + y == pytest.approx(380)  # centered
+    assert cards.focus(card, ["panel-info"], view, 2.0)[2] == 2.0  # a small panel: the closest allowed
+    assert cards.focus(card, ["ghost"], view, 2.0) == (0.0, 0.0, 1.0)
 
 
 def test_card_names_of_a_script() -> None:
@@ -135,6 +159,10 @@ def test_compose_shows_the_card_and_reveals_its_parts_in_order(tmp_path: Path) -
     }
     assert delays["header"] < delays["main"] < delays["panel-info"] < delays["panel-takeaways"] < delays["sections"]
     assert 'id="s02-ch4-main"' in page  # ids prefixed per scene
+    moves = re.findall(r"scale\(([\d.]+)\)", re.search(r"@keyframes camera-02 \{.*?\} \}", page).group(0))
+    assert float(moves[0]) == 1.0 and float(moves[-1]) == 1.0  # the whole card first and last
+    assert max(float(m) for m in moves) > 1.0  # and closer on the parts between
+    assert 'class="camera" style="transform-box: view-box' in page
 
 
 def test_compose_reports_an_unknown_part_or_a_missing_card(tmp_path: Path) -> None:
