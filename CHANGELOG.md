@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- DiagramForge v0.9.0 (`5d40f8d`), whose cards can be drawn with their parts.
+
 ### Added
 
 - A `card` scene shows one of the source's reference cards, a DiagramForge card drawn with its
