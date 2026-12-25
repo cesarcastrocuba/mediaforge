@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -99,13 +99,13 @@ wheels = [
 
 [[package]]
 name = "coreforge"
-version = "0.25.1"
-source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=fada6cd1b808cfe817b47dd1435ab69821d89518#fada6cd1b808cfe817b47dd1435ab69821d89518" }
+version = "0.25.2"
+source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=8d8420804419ab9f254071bcb0aebefc74145d6c#8d8420804419ab9f254071bcb0aebefc74145d6c" }
 
 [[package]]
 name = "designforge"
-version = "0.17.0"
-source = { git = "https://github.com/cesarcastrocuba/designforge?rev=31cf5db401da28b81f39c17fd409e20b7665e451#31cf5db401da28b81f39c17fd409e20b7665e451" }
+version = "0.20.0"
+source = { git = "https://github.com/cesarcastrocuba/designforge?rev=09aa957e6fbb7197fb54ceb9e0413ebf7c4419ab#09aa957e6fbb7197fb54ceb9e0413ebf7c4419ab" }
 dependencies = [
     { name = "coreforge" },
     { name = "jsonschema" },
@@ -118,8 +118,8 @@ images = [
 
 [[package]]
 name = "diagramforge"
-version = "0.7.0"
-source = { git = "https://github.com/cesarcastrocuba/diagramforge?rev=35ee54944650a7c819488332f499c8ec435e9142#35ee54944650a7c819488332f499c8ec435e9142" }
+version = "0.9.0"
+source = { git = "https://github.com/cesarcastrocuba/diagramforge?rev=5d40f8d9133ab3d9ca092d7d90cd6d003ba84db5#5d40f8d9133ab3d9ca092d7d90cd6d003ba84db5" }
 dependencies = [
     { name = "lxml" },
     { name = "pydantic" },
@@ -328,9 +328,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=fada6cd1b808cfe817b47dd1435ab69821d89518" },
-    { name = "designforge", extras = ["images"], git = "https://github.com/cesarcastrocuba/designforge?rev=31cf5db401da28b81f39c17fd409e20b7665e451" },
-    { name = "diagramforge", git = "https://github.com/cesarcastrocuba/diagramforge?rev=35ee54944650a7c819488332f499c8ec435e9142" },
+    { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=8d8420804419ab9f254071bcb0aebefc74145d6c" },
+    { name = "designforge", extras = ["images"], git = "https://github.com/cesarcastrocuba/designforge?rev=09aa957e6fbb7197fb54ceb9e0413ebf7c4419ab" },
+    { name = "diagramforge", git = "https://github.com/cesarcastrocuba/diagramforge?rev=5d40f8d9133ab3d9ca092d7d90cd6d003ba84db5" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.7" },
