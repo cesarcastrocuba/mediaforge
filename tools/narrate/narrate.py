@@ -72,8 +72,11 @@ BREATH_GAP, BREATH_SECONDS = 0.3, 0.6
 # A sound this short after (or before) BREATH_GAP of silence is a mouth click, however loud and
 # however voiced it sounds: no word is that short. The chapter 4 video kept one, 0.05 s long, 15 dB
 # below the peak and tonal (centroid 960 Hz, flatness 0.00), 0.58 s after the last word of a take,
-# and it was heard at the join.
-CLICK_SECONDS = 0.1
+# and it was heard at the join. A card-format chapter 2 kept a louder one, 0.11 s long and peaking at
+# -5 dBFS (centroid 1.3 kHz, flatness 0.02), 0.37 s after "Think about it.": it was heard as the voice
+# fading out and coming back before the answer. A final word that long pause parts from the rest,
+# such as "it" alone, lasts 0.2 s or more.
+CLICK_SECONDS = 0.15
 FADE_IN, FADE_OUT = 0.012, 0.08  # raised-cosine fades at the take's edges
 TARGET_RMS_DB = -20.0  # each take's speech level is brought towards this, by at most MAX_GAIN_DB
 MAX_GAIN_DB = 4.0

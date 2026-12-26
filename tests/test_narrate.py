@@ -292,5 +292,11 @@ def test_speech_span_drops_a_mouth_click_parted_from_the_words():
     assert narrate.speech_span(levels, lambda start, end: False) == (0, 150)
     # The same click before the first word.
     assert narrate.speech_span(silence * 10 + click * 5 + silence * 40 + speech * 100) == (55, 155)
+    # The card-format chapter 2 tail: "it.", 0.37 s of near silence, a loud voiced sound of 0.11 s.
+    levels = speech * 150 + silence * 37 + [-5.0] * 11 + silence * 10
+    assert narrate.speech_span(levels, lambda start, end: False) == (0, 150)
+    # A short final word, 0.2 s long, after the same pause stays.
+    levels = speech * 150 + silence * 37 + speech * 20 + silence * 10
+    assert narrate.speech_span(levels, lambda start, end: False) == (0, 207)
     # A short word after a short pause stays.
     assert narrate.speech_span(speech * 150 + silence * 10 + speech * 8, lambda start, end: False) == (0, 168)

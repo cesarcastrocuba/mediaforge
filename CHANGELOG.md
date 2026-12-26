@@ -5,12 +5,29 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- DiagramForge v0.9.0 (`5d40f8d`), whose cards can be drawn with their parts.
+
+### Fixed
+
+- `narrate` drops a short sound of up to 0.15 s (was 0.1 s) that a pause of 0.3 s or more parts from
+  the words at a take's edge. A card-format chapter kept one of 0.11 s after "Think about it.", heard
+  as the voice fading out and coming back. Every narration is generated again.
+
 ### Added
 
 - `mediaforge feed` checks each podcast feed against Spotify's Podcast Delivery Specification and
   Apple Podcasts (author, owner email, cover, episodes with guid, date and MP3) and gives the address
   to register once (`MF-DEC-018`); `--online` also fetches the pushed feed, the cover (square,
   1400 to 3000 px) and the audio. New setting `publish.podcast_feed_url`.
+- A `card` scene shows one of the source's reference cards, a DiagramForge card drawn with its
+  parts (`<g data-part>`, DiagramForge 0.9.0), and reveals each part as the narration names it
+  (`- card:` and `- reveal:`, as in a figure scene). Cards are read from `cards.folder` and
+  `cards.file` in `mediaforge.yaml` (`cards/{name}.svg` by default; a handbook's built
+  `_site/handbook-render/cards/web/{name}-landscape-light.svg`). The camera moves in on each step's parts as they appear,
+  so their text can be read, and back out to the whole card before the scene ends. Changing `compose.py` or the new `card.py` renders every
+  video again.
 - `mediaforge youtube` uploads a published video to the user's YouTube channel through the YouTube
   Data API v3 (`MF-DEC-017`): the release's own `video.mp4` (checked against `media.lock.json`),
   `youtube.txt` as description, `captions.vtt` as captions, `poster.jpg` as thumbnail and an
