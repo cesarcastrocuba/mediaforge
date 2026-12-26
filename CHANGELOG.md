@@ -9,6 +9,12 @@ use semantic versioning.
 
 - DiagramForge v0.9.0 (`5d40f8d`), whose cards can be drawn with their parts.
 
+### Fixed
+
+- `narrate` drops a short sound of up to 0.15 s (was 0.1 s) that a pause of 0.3 s or more parts from
+  the words at a take's edge. A card-format chapter kept one of 0.11 s after "Think about it.", heard
+  as the voice fading out and coming back. Every narration is generated again.
+
 ### Added
 
 - A `card` scene shows one of the source's reference cards, a DiagramForge card drawn with its
