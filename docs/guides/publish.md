@@ -68,12 +68,30 @@ YouTube Studio.
 
 ## 4. Spotify and other podcast apps
 
-The podcast reaches Spotify through its feed, not through an upload (`MF-DEC-011`). Commit the feed
-and its cover, then add the feed's public address once in
-[Spotify for Creators](https://creators.spotify.com/) as an existing show; Spotify sends a code to
-`publish.owner_email` to confirm the show is yours. From then on, every episode `publish` adds to the
-feed reaches Spotify on its own. Apple Podcasts and YouTube Music take the same feed. Spotify's
-video upload is open only to podcast hosting services, so MediaForge sends Spotify audio only.
+The podcast reaches Spotify through its feed, not through an upload (`MF-DEC-011`, `MF-DEC-018`):
+Spotify takes video uploads only from podcast hosting services, so MediaForge sends Spotify audio.
+
+1. Publish at least one video with its MP3, then commit and push the feed and its cover.
+2. Check the feed and get its address:
+
+   ```bash
+   uv run mediaforge feed solutions            # what Spotify and Apple would refuse, and the address
+   uv run mediaforge feed solutions --online   # also fetches the feed, cover and audio online
+   ```
+
+   It checks what Spotify's delivery specification makes mandatory (title, link, description,
+   `itunes:author`, a cover, and per episode a title, `guid`, date and MP3), what Apple Podcasts
+   asks for (category, language) and the owner's email, where Spotify sends the code that proves
+   the show is yours. `--online` checks that the pushed feed is the local one, that the cover is a
+   square PNG or JPEG of 1400 to 3000 pixels and that the audio answers byte ranges.
+3. Add that address once in [Spotify for Creators](https://creators.spotify.com/) as an existing
+   show and type the code Spotify mails to `publish.owner_email`. Apple Podcasts Connect and YouTube
+   Music take the same address.
+
+From then on, every episode `publish` adds to the feed reaches them on its own. The address is the
+committed feed on GitHub (`https://raw.githubusercontent.com/<owner>/<name>/HEAD/podcast/en.xml`)
+unless `publish.podcast_feed_url` names another, such as the source's own site; keep it stable,
+because moving a registered feed needs a redirect.
 
 ## Before you publish
 

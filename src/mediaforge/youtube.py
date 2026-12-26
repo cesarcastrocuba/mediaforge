@@ -24,12 +24,9 @@ import os
 import secrets
 import socket
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 import webbrowser
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -38,6 +35,7 @@ from coreforge.result import Result, Severity
 
 from . import media, pipeline
 from .config import Settings, user_file
+from .net import Http, Response, send
 
 PRODUCT = "mediaforge"
 SCOPES = (
@@ -52,28 +50,8 @@ DESCRIPTION_MAX = 5000  # bytes (snippet.description)
 TOKEN_FILE = "youtube-token.json"
 
 
-@dataclass
-class Response:
-    status: int
-    body: bytes = b""
-    headers: dict[str, str] = field(default_factory=dict)  # lower-case names
-
-    def json(self) -> Any:
-        return json.loads(self.body or b"{}")
-
-
-Http = Callable[[str, str, Mapping[str, str], bytes | None], Response]  # method, url, headers, body
 Browser = Callable[[str], object]  # opens the consent page
 Listen = Callable[[socket.socket, str], str]  # the loopback socket, the expected state -> the code
-
-
-def send(method: str, url: str, headers: Mapping[str, str], body: bytes | None) -> Response:
-    request = urllib.request.Request(url, data=body, headers=dict(headers), method=method)
-    try:
-        with urllib.request.urlopen(request, timeout=600) as answer:
-            return Response(answer.status, answer.read(), {k.lower(): v for k, v in answer.headers.items()})
-    except urllib.error.HTTPError as exc:
-        return Response(exc.code, exc.read(), {k.lower(): v for k, v in exc.headers.items()})
 
 
 class YouTubeError(RuntimeError):

@@ -17,6 +17,10 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge feed` checks each podcast feed against Spotify's Podcast Delivery Specification and
+  Apple Podcasts (author, owner email, cover, episodes with guid, date and MP3) and gives the address
+  to register once (`MF-DEC-018`); `--online` also fetches the pushed feed, the cover (square,
+  1400 to 3000 px) and the audio. New setting `publish.podcast_feed_url`.
 - A `card` scene shows one of the source's reference cards, a DiagramForge card drawn with its
   parts (`<g data-part>`, DiagramForge 0.9.0), and reveals each part as the narration names it
   (`- card:` and `- reveal:`, as in a figure scene). Cards are read from `cards.folder` and
