@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `narrate` drops a short sound of up to 0.15 s (was 0.1 s) that a pause of 0.3 s or more parts from
+  the words at a take's edge. A card-format chapter kept one of 0.11 s after "Think about it.", heard
+  as the voice fading out and coming back. Every narration is generated again.
+
 ### Added
 
 - `mediaforge youtube` uploads a published video to the user's YouTube channel through the YouTube
