@@ -63,3 +63,20 @@ def _entry_args() -> dict:
         "sha256": {},
         "script_commit": "c",
     }
+
+
+def test_links_survive_new_videos_and_can_be_set_or_removed() -> None:
+    lock = media.set_links(
+        media.empty(), {"feed": "https://e.org/en.xml", "spotify": "https://open.spotify.com/show/x"}
+    )
+    lock = media.upsert(lock, _item())
+    assert lock["links"] == {"feed": "https://e.org/en.xml", "spotify": "https://open.spotify.com/show/x"}
+    lock = media.set_links(lock, {"spotify": "", "apple": "https://podcasts.apple.com/p"})
+    assert lock["links"] == {"feed": "https://e.org/en.xml", "apple": "https://podcasts.apple.com/p"}
+    assert len(lock["videos"]) == 1 and media.problems(lock) == []
+    assert "links" not in media.set_links(lock, {"feed": "", "apple": ""})
+
+
+def test_links_problems() -> None:
+    lock = {"schema": media.SCHEMA, "videos": [], "links": {"spotify": "http://x", "myspace": "https://x"}}
+    assert media.problems(lock) == ["links: spotify is not an https URL", "links: unknown link 'myspace'"]

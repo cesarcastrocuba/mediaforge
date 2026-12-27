@@ -5,6 +5,15 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `media.lock.json` keeps optional `links` (`feed`, `spotify`, `apple`, `youtube`) that the book
+  site shows beside the overview (HandbookForge `HF-DEC-021`). `publish` sets `feed`, every later
+  write keeps them, and `mediaforge links BOOK --spotify URL` sets the others once the owner has
+  registered the feed or made the playlist public.
+- `publish` copies each video's captions next to its script (`video/<folder>/captions.vtt`), so the
+  book site can show them from its own address.
+
 ### Changed
 
 - DiagramForge v0.9.0 (`5d40f8d`), whose cards can be drawn with their parts.
