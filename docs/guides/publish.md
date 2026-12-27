@@ -45,6 +45,15 @@ It uploads the same `video.mp4` that is in the release (it refuses another file)
 Videos go up `private` (`publish.youtube_privacy` or `--privacy`: `private`, `unlisted` or
 `public`), so you decide in YouTube Studio when each one goes public.
 
+`--video all` uploads every published video of the source that is not on YouTube yet, the overview
+first, and stops after `--limit` videos (19 by default, what a day's quota allows; see below). Run
+the same command the next day and it goes on where it stopped. If YouTube says the quota is spent,
+the run stops at once.
+
+```bash
+uv run mediaforge youtube solutions --video all --playlist PL... --yes
+```
+
 ### Set it up once
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable

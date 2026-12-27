@@ -23,7 +23,7 @@ from .publish import publish
 from .release import release
 from .status import status
 from .validate import validate
-from .youtube import youtube
+from .youtube import ALL, DAILY, youtube
 
 PRODUCT = "mediaforge"
 
@@ -120,6 +120,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument(
         "--playlist", default="", help="a playlist id to add the videos to (default: publish.youtube_playlist)"
     )
+    sub.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="upload at most this many (default with --video all: 19, what a day's quota allows)",
+    )
     _common(sub)
 
     sub = commands.add_parser("feed", help="is the podcast feed ready for Spotify and Apple Podcasts? and its address")
@@ -207,6 +213,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result = youtube(
                     args.books, settings, root=root, video_dir=args.video, yes=args.yes,
                     privacy=args.privacy or "", playlist=args.playlist,
+                    limit=args.limit if args.limit is not None else (DAILY if args.video == ALL else 0),
                 )  # fmt: skip
             elif args.command == "validate":
                 result = validate(args.books, settings, root=root, video_dir=args.video)
