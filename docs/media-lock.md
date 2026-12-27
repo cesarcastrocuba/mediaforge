@@ -28,7 +28,11 @@ files stay in the repository's GitHub release (`MF-DEC-008`).
       "published": "2026-12-20T10:00:00+00:00",
       "youtube": "https://www.youtube.com/watch?v=…"
     }
-  ]
+  ],
+  "links": {
+    "feed": "https://raw.githubusercontent.com/OWNER/REPO/HEAD/podcast/en.xml",
+    "spotify": "https://open.spotify.com/show/…"
+  }
 }
 ```
 
@@ -43,6 +47,16 @@ files stay in the repository's GitHub release (`MF-DEC-008`).
 | `bytes` | The size of each file, for the podcast feed's enclosures |
 | `published` | When `publish` uploaded the files (ISO 8601, UTC) |
 | `youtube` | Optional: the YouTube copy, once uploaded |
+
+`links` is optional: where else the repository's audio and video can be followed, shown beside the
+overview (HandbookForge `HF-DEC-021`). `feed` is the podcast feed of the repository's language,
+set by `publish`; `spotify`, `apple` (Apple Podcasts) and `youtube` (the playlist) exist only once
+the owner has registered the feed or made the playlist public, so they are set with
+`mediaforge links`. HandbookForge links a video's own `youtube` address only when `links.youtube` is
+set, because uploads start private. Every link is an `https` address.
+
+`publish` also copies each video's captions next to its script, `video/<folder>/captions.vtt`: a
+site shows captions only from its own address, and release downloads send no CORS headers.
 
 Entries are sorted by `id`; publishing a video again replaces its entry. A reader ignores fields
 it does not know, and a new `schema` version means a breaking change.

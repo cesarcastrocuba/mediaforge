@@ -27,6 +27,7 @@ from . import media, pipeline
 from . import source as sources
 from .compose import Book, book_of
 from .config import Settings
+from .feed import public_url
 from .validate import Probe, validate
 
 PRODUCT = "mediaforge"
@@ -254,9 +255,19 @@ def publish(
         entry["bytes"] = {key: path.stat().st_size for key, path in present.items()}
         entry["published"] = (now or datetime.now(UTC)).isoformat(timespec="seconds")
         lock_path = item.repo / media.FILE
-        lock = media.upsert(media.read(lock_path), entry)
-        media.write(lock_path, lock)
         language = entry["language"]
+        lock = media.upsert(media.read(lock_path), entry)
+        feed_url = public_url(repository, settings, language)
+        if feed_url and language == sources.read(item.repo).language:
+            lock = media.set_links(lock, {"feed": feed_url})
+        media.write(lock_path, lock)
+        # The captions also go next to the script: a site shows them only from its own address,
+        # since release downloads send no CORS headers (HandbookForge HF-DEC-021).
+        if "vtt" in present:
+            captions = item.repo / "video" / item.folder / "captions.vtt"
+            captions.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(present["vtt"], captions)
+            result.artifacts.append(str(captions))
         feed_path = item.repo / pub.podcast_feed.format(language=language)
         feed_path.parent.mkdir(parents=True, exist_ok=True)
         image = cover_url(book, settings, repository)
@@ -279,4 +290,32 @@ def publish(
                 "set publish.author and publish.owner_email (and a cover), then check it with mediaforge feed",
                 Severity.WARNING,
             )
+    return result
+
+
+def links_command(
+    books: Sequence[str], settings: Settings, changes: dict[str, str], *, root: Path = Path(".")
+) -> Result:
+    """Set or remove the links of each repository's ``media.lock.json`` (``""`` removes one).
+
+    The Spotify, Apple Podcasts and YouTube addresses exist only once the owner has registered the
+    feed or made the playlist public, so they are set by hand; ``publish`` sets the feed itself.
+    """
+    result = Result(command="links", product=PRODUCT)
+    for key, url in changes.items():
+        if key not in media.LINKS or (url and not url.startswith("https://")):
+            result.add("bad-link", f"{key}: give an https address, or an empty value to remove it")
+    if not result.ok:
+        return result
+    for book_name in books:
+        repo = pipeline.find_book(book_name, settings, root)
+        path = repo / media.FILE
+        if not path.is_file():
+            result.add("no-lock", f"{repo.name}: {media.FILE} not found; run mediaforge publish --yes first")
+            continue
+        lock = media.set_links(media.read(path), changes)
+        media.write(path, lock)
+        shown = ", ".join(f"{k} {v}" for k, v in lock.get("links", {}).items()) or "none"
+        result.add("links", f"{repo.name}: links now {shown}; commit {media.FILE}", Severity.INFO, file=str(path))
+        result.artifacts.append(str(path))
     return result

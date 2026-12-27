@@ -19,7 +19,7 @@ from .compose import compose_command
 from .config import PROJECT_FILE, ConfigError, as_dict, load, template
 from .doctor import doctor
 from .feed import feed_command
-from .publish import publish
+from .publish import links_command, publish
 from .release import release
 from .status import status
 from .validate import validate
@@ -128,6 +128,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _common(sub)
 
+    sub = commands.add_parser("links", help="the podcast and playlist links shown beside the overview")
+    sub.add_argument("books", nargs="+", help="source repositories: paths, or names under sources.repositories")
+    sub.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
+    for name, what in (
+        ("spotify", "the show on Spotify"),
+        ("apple", "the show on Apple Podcasts"),
+        ("youtube", "the YouTube playlist, once its videos are public"),
+        ("feed", "the RSS feed"),
+    ):
+        sub.add_argument(f"--{name}", default=None, help=f"{what} (an empty value removes it)")
+    _common(sub)
+
     sub = commands.add_parser("feed", help="is the podcast feed ready for Spotify and Apple Podcasts? and its address")
     sub.add_argument("books", nargs="+", help="source repositories: paths, or names under sources.repositories")
     sub.add_argument("--root", default=".", help=f"project folder with {PROJECT_FILE} (default: the current one)")
@@ -221,6 +233,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result = pipeline.podcast(args.books, settings, root=root, video_dir=args.video)
             else:
                 result = pipeline.render(args.books, settings, root=root, video_dir=args.video, force=args.force)
+        elif args.command == "links":
+            root = Path(args.root)
+            changes = {
+                k: getattr(args, k) for k in ("spotify", "apple", "youtube", "feed") if getattr(args, k) is not None
+            }
+            result = links_command(args.books, load(root)[0], changes, root=root)
         elif args.command == "feed":
             root = Path(args.root)
             result = feed_command(args.books, load(root)[0], root=root, online=args.online)

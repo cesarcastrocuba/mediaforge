@@ -19,6 +19,9 @@ FILE = "media.lock.json"
 SCHEMA = "mediaforge.media-lock/1"
 FILES = ("mp4", "poster", "vtt", "mp3")  # the release assets of one video
 REQUIRED = ("id", "subject", "language", "title", "seconds", "files", "sha256", "script_commit")
+# Where else the repository's audio and video can be followed, shown beside the overview (HF-DEC-021):
+# the podcast feed, the show on Spotify and Apple Podcasts, and the YouTube playlist.
+LINKS = ("feed", "spotify", "apple", "youtube")
 
 
 def empty() -> dict[str, Any]:
@@ -67,7 +70,21 @@ def read(path: Path) -> dict[str, Any]:
 def upsert(lock: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     """The lock with ``item`` added, or replacing the video of the same id; sorted by id."""
     videos = [v for v in lock.get("videos", []) if v.get("id") != item["id"]] + [dict(item)]
-    return {"schema": SCHEMA, "videos": sorted(videos, key=lambda v: str(v["id"]))}
+    return _with_links({"schema": SCHEMA, "videos": sorted(videos, key=lambda v: str(v["id"]))}, lock)
+
+
+def _with_links(lock: dict[str, Any], source: Mapping[str, Any]) -> dict[str, Any]:
+    links = source.get("links")
+    if isinstance(links, Mapping) and links:
+        lock["links"] = {key: links[key] for key in LINKS if links.get(key)}
+    return lock
+
+
+def set_links(lock: Mapping[str, Any], changes: Mapping[str, str]) -> dict[str, Any]:
+    """The lock with ``changes`` applied to its ``links``: a value sets the link, ``""`` removes it."""
+    links = {**(lock.get("links") or {}), **changes}
+    out: dict[str, Any] = {"schema": lock.get("schema", SCHEMA), "videos": list(lock.get("videos", []))}
+    return _with_links(out, {"links": {k: v for k, v in links.items() if v}})
 
 
 def write(path: Path, lock: Mapping[str, Any]) -> None:
@@ -78,7 +95,13 @@ def problems(lock: Mapping[str, Any]) -> list[str]:
     """What a reader would trip on; empty when the lock is fine."""
     if lock.get("schema") != SCHEMA:
         return [f"schema is {lock.get('schema')!r}, expected {SCHEMA!r}"]
-    found: list[str] = []
+    links_problems = []
+    for name, url in (lock.get("links") or {}).items():
+        if name not in LINKS:
+            links_problems.append(f"links: unknown link {name!r}")
+        elif not str(url).startswith("https://"):
+            links_problems.append(f"links: {name} is not an https URL")
+    found: list[str] = links_problems
     seen: set[str] = set()
     for index, video in enumerate(lock.get("videos", [])):
         where = video.get("id") or f"videos[{index}]"

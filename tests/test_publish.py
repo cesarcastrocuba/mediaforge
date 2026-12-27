@@ -78,6 +78,24 @@ def test_publish_uploads_and_writes_the_index_feed_and_description(built: tuple[
     item = rss.find("channel/item")
     assert item is not None and item.find("enclosure").get("url").endswith("en-overview.mp3")  # type: ignore[union-attr]
     assert "Narrated with a voice generated" in (out / "youtube.txt").read_text()
+    # The feed's address goes in the links, and the captions next to the script (HF-DEC-021).
+    assert lock["links"] == {"feed": "https://raw.githubusercontent.com/someone/handbook-example/HEAD/podcast/en.xml"}
+    assert (repo / "video" / "overview" / "captions.vtt").read_bytes() == (out / "captions.vtt").read_bytes()
+
+
+def test_links_command_sets_and_keeps_links(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    repo = root / "books" / "handbook-example-architecture"
+    settings = _settings(root)
+    assert (
+        publish.links_command(["example"], settings, {"spotify": "https://x"}, root=root).problems[0].code == "no-lock"
+    )
+    media.write(repo / media.FILE, media.empty())
+    assert not publish.links_command(["example"], settings, {"spotify": "http://x"}, root=root).ok
+    assert cli.main(["links", str(repo), "--root", str(root), "--spotify", "https://open.spotify.com/show/x"]) == 0
+    assert media.read(repo / media.FILE)["links"] == {"spotify": "https://open.spotify.com/show/x"}
+    assert cli.main(["links", str(repo), "--root", str(root), "--spotify", ""]) == 0
+    assert "links" not in media.read(repo / media.FILE)
 
 
 def test_publish_stops_on_an_invalid_video_or_a_failed_upload(built: tuple[Path, Path]) -> None:  # noqa: F811
