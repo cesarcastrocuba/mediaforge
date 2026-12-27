@@ -224,3 +224,17 @@ def test_a_spent_quota_stops_the_run(built: tuple[Path, Path]) -> None:  # noqa:
         ["example", "example"], settings, root=root, video_dir="all", yes=True, run=spent, token=lambda: "t"
     )
     assert [p.code for p in result.problems] == ["youtube-failed", "quota"]
+
+
+def test_the_channel_upload_limit_stops_the_run(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    settings = _published(root)
+    message = "The user has exceeded the number of videos they may upload."
+
+    def capped(method: str, url: str, headers: Mapping[str, str], body: bytes | None) -> youtube.Response:
+        return youtube.Response(400, json.dumps({"error": {"message": message}}).encode())
+
+    result = youtube.youtube(
+        ["example", "example"], settings, root=root, video_dir="all", yes=True, run=capped, token=lambda: "t"
+    )
+    assert [p.code for p in result.problems] == ["youtube-failed", "upload-limit"]

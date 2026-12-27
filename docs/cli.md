@@ -70,7 +70,7 @@ the script's path and its last commit.
 | `published` | `publish` | info: the files are on the release; commit `media.lock.json` and the feed |
 | `not-published`, `missing`, `not-the-published-file`, `wrong-channel`, `bad-privacy`, `youtube-failed` | `youtube` | error: that video was not uploaded |
 | `dry-run`, `captions-failed`, `thumbnail-failed`, `playlist-failed` | `youtube` | warning: `--yes` not given; the video is up but that part must be added in YouTube Studio |
-| `quota` | `youtube` | error: the day's quota is spent; run again tomorrow |
+| `quota`, `upload-limit` | `youtube` | error: the day's API quota, or the channel's daily upload limit, is spent; run again tomorrow |
 | `uploaded`, `already-on-youtube`, `limit`, `nothing-to-upload` | `youtube` | info: the video's address is in `media.lock.json` (commit it) |
 | `no-episodes`, `no-feed`, `feed-no-*`, `feed-not-*`, `episode-*`, `cover-not-*`, `cover-format`, `audio-not-online` | `feed` | error: Spotify or Apple Podcasts would refuse the feed |
 | `feed-no-category`, `feed-no-language`, `episode-no-length`, `feed-not-pushed`, `cover-size`, `cover-colour`, `audio-no-ranges` | `feed` | warning |

@@ -443,6 +443,11 @@ def youtube(
             if "quota" in str(exc).lower():
                 result.add("quota", "YouTube's daily quota is spent: run again tomorrow", Severity.ERROR)
                 return result
+            if "number of videos they may upload" in str(exc):
+                result.add(
+                    "upload-limit", "the channel's daily upload limit is reached: run again tomorrow", Severity.ERROR
+                )
+                return result
             continue
         url = watch_url(uploaded)
         media.write(lock_path, media.upsert(lock, {**entry, "youtube": url}))
