@@ -34,7 +34,7 @@ the script's path and its last commit.
 | `mediaforge build BOOK... [--no-narrate] [--force]` | `narrate` then `render`; a book whose narration failed is not rendered | `mediaforge.pipeline` |
 | `mediaforge validate BOOK...` | Is each rendered video fit to publish? Files and `manifest.json` sums, up to date, word error rate, duration, loudness, picture size, order of scenes, words and captions, the AI-voice note | `mediaforge.validate`, FFmpeg |
 | `mediaforge publish BOOK... [--yes]` | Validates, then uploads the MP4, poster, captions and MP3 to the book's GitHub release (`gh`, `publish.release`, default the latest), and writes `media.lock.json` and the podcast feed in the book repository and `youtube.txt` next to the video. Without `--yes` it only says what it would upload | `mediaforge.publish`, `mediaforge.media`, GitHub CLI |
-| `mediaforge youtube BOOK... [--yes] [--privacy P] [--playlist ID]` | Uploads a published video to your YouTube channel, `private` by default (`publish.youtube_privacy`), with `youtube.txt` as description, its captions and poster, and writes its address to `media.lock.json`. Signs in with your Google OAuth client (`publish.youtube_client`). Without `--yes` it only says what it would upload | `mediaforge.youtube`, YouTube Data API v3 |
+| `mediaforge youtube BOOK... [--video all] [--limit N] [--yes] [--privacy P] [--playlist ID]` | Uploads a published video (with `--video all`, every one not on YouTube yet, at most `--limit`, default 19 a run) to your YouTube channel, `private` by default (`publish.youtube_privacy`), with `youtube.txt` as description, its captions and poster, and writes its address to `media.lock.json`. Signs in with your Google OAuth client (`publish.youtube_client`). Without `--yes` it only says what it would upload | `mediaforge.youtube`, YouTube Data API v3 |
 | `mediaforge feed BOOK... [--online]` | Checks each language's podcast feed in the source repository against what Spotify and Apple Podcasts require and gives the address to register once (`publish.podcast_feed_url`, default the committed file on GitHub). `--online` also fetches the feed, its cover and the newest episode's audio at their addresses | `mediaforge.feed` |
 | `mediaforge podcast BOOK...` | Exports each narration as a podcast MP3 with the AI-voice note | `tools/narrate/podcast.py` |
 | `mediaforge render BOOK... [--force]` | Composes and renders each narrated book: `video.mp4`, `poster.jpg`, `captions.vtt` | `mediaforge.compose`, HyperFrames, FFmpeg |
@@ -70,7 +70,8 @@ the script's path and its last commit.
 | `published` | `publish` | info: the files are on the release; commit `media.lock.json` and the feed |
 | `not-published`, `missing`, `not-the-published-file`, `wrong-channel`, `bad-privacy`, `youtube-failed` | `youtube` | error: that video was not uploaded |
 | `dry-run`, `captions-failed`, `thumbnail-failed`, `playlist-failed` | `youtube` | warning: `--yes` not given; the video is up but that part must be added in YouTube Studio |
-| `uploaded`, `already-on-youtube` | `youtube` | info: the video's address is in `media.lock.json` (commit it) |
+| `quota` | `youtube` | error: the day's quota is spent; run again tomorrow |
+| `uploaded`, `already-on-youtube`, `limit`, `nothing-to-upload` | `youtube` | info: the video's address is in `media.lock.json` (commit it) |
 | `no-episodes`, `no-feed`, `feed-no-*`, `feed-not-*`, `episode-*`, `cover-not-*`, `cover-format`, `audio-not-online` | `feed` | error: Spotify or Apple Podcasts would refuse the feed |
 | `feed-no-category`, `feed-no-language`, `episode-no-length`, `feed-not-pushed`, `cover-size`, `cover-colour`, `audio-no-ranges` | `feed` | warning |
 | `feed-ready` | `feed` | info: the address to register once in Spotify for Creators |

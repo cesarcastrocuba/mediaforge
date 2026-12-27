@@ -17,6 +17,9 @@ use semantic versioning.
 
 ### Added
 
+- `mediaforge youtube --video all` uploads every published video not yet on YouTube, overview
+  first, at most `--limit` a run (19 by default: a full upload costs 501 of the 10,000 daily quota
+  units), and stops at once when YouTube says the quota is spent.
 - `mediaforge feed` checks each podcast feed against Spotify's Podcast Delivery Specification and
   Apple Podcasts (author, owner email, cover, episodes with guid, date and MP3) and gives the address
   to register once (`MF-DEC-018`); `--online` also fetches the pushed feed, the cover (square,

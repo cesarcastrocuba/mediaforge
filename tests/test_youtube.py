@@ -175,3 +175,52 @@ def test_cli_dry_run(built: tuple[Path, Path], capsys: pytest.CaptureFixture[str
     report = json.loads(capsys.readouterr().out)
     assert report["command"] == "youtube" and code == 1
     assert [p["code"] for p in report["problems"]] == ["not-published"]
+
+
+def test_pending_lists_videos_not_on_youtube_overview_first() -> None:
+    lock = {
+        "videos": [
+            {"id": "en/ch02", "files": {"mp4": "https://x/2.mp4"}},
+            {"id": "en/ch01", "files": {"mp4": "https://x/1.mp4"}, "youtube": "https://www.youtube.com/watch?v=a"},
+            {"id": "en/overview", "files": {"mp4": "https://x/o.mp4"}},
+            {"id": "en/ch03", "files": {"mp3": "https://x/3.mp3"}},
+        ]
+    }
+    assert youtube.pending(lock) == ["overview", "ch02"]
+
+
+def test_all_uploads_what_is_pending_within_the_limit(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    settings = _published(root)
+    google = FakeGoogle()
+    none = youtube.youtube(
+        ["example"], settings, root=root, video_dir="all", yes=True, limit=0, run=google, token=lambda: "t"
+    )
+    assert [p.code for p in none.problems] == ["uploaded"]
+    again = youtube.youtube(["example"], settings, root=root, video_dir="all", yes=True, run=google, token=lambda: "t")
+    assert [p.code for p in again.problems] == ["nothing-to-upload"]
+
+
+def test_the_limit_stops_a_run(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    settings = _published(root)
+    result = youtube.youtube(["example", "example"], settings, root=root, video_dir="all", limit=1, run=FakeGoogle())
+    assert [p.code for p in result.problems] == ["dry-run", "limit"]
+
+
+def test_a_spent_quota_stops_the_run(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    settings = _published(root)
+
+    def spent(method: str, url: str, headers: Mapping[str, str], body: bytes | None) -> youtube.Response:
+        return youtube.Response(
+            403,
+            json.dumps(
+                {"error": {"message": "The request cannot be completed because you have exceeded your quota."}}
+            ).encode(),
+        )
+
+    result = youtube.youtube(
+        ["example", "example"], settings, root=root, video_dir="all", yes=True, run=spent, token=lambda: "t"
+    )
+    assert [p.code for p in result.problems] == ["youtube-failed", "quota"]

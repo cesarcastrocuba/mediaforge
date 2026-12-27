@@ -341,6 +341,21 @@ def watch_url(video_id: str) -> str:
 
 # --- The command ------------------------------------------------------------------------------
 
+ALL = "all"
+# A full upload costs 501 of the 10,000 daily units (captions 400, thumbnail 50, playlist item 50,
+# channel check 1; videos.insert has its own bucket of 100 a day), so 19 fit in one day.
+DAILY = 19
+
+
+def pending(lock: Mapping[str, Any]) -> list[str]:
+    """The folders of the lock's published videos that have no YouTube address, overview first."""
+    folders = [
+        str(video["id"]).split("/", 1)[1]
+        for video in lock.get("videos", [])
+        if not video.get("youtube") and video.get("files", {}).get("mp4") and "/" in str(video.get("id"))
+    ]
+    return sorted(folders, key=lambda folder: (folder != "overview", folder))
+
 
 def youtube(
     books: Sequence[str],
@@ -351,9 +366,12 @@ def youtube(
     yes: bool = False,
     privacy: str = "",
     playlist: str = "",
+    limit: int = 0,
     run: Http = send,
     token: Callable[[], str] | None = None,
 ) -> Result:
+    """Upload ``video_dir`` of each source, or with ``all`` every published video not yet on
+    YouTube, at most ``limit`` (0: no limit) in one run."""
     result = Result(command="youtube", product=PRODUCT)
     pub = settings.publish
     privacy = privacy or pub.youtube_privacy
@@ -362,8 +380,20 @@ def youtube(
         return result
     playlist = playlist or pub.youtube_playlist
     access = ""
+    work: list[tuple[Path, str]] = []
     for book_name in books:
-        item = pipeline.video(pipeline.find_book(book_name, settings, root), video_dir, settings, root)
+        repo = pipeline.find_book(book_name, settings, root)
+        folders = pending(media.read(repo / media.FILE)) if video_dir == ALL else [video_dir]
+        work += [(repo, folder) for folder in folders]
+    if video_dir == ALL and not work:
+        result.add("nothing-to-upload", "every published video is already on YouTube", Severity.INFO)
+    done = 0
+    for repo, folder in work:
+        if limit and done >= limit:
+            left = len(work) - done
+            result.add("limit", f"stopped after {limit} videos; {left} left for another run", Severity.INFO)
+            break
+        item = pipeline.video(repo, folder, settings, root)
         language = item.meta.get("language", "en")
         video_id = f"{language}/{item.folder}"
         lock_path = item.repo / media.FILE
@@ -392,6 +422,7 @@ def youtube(
         plan = f"{item.name}: would upload {video_id} as {privacy}" + (f" with {', '.join(extras)}" if extras else "")
         if playlist:
             plan += f" to playlist {playlist}"
+        done += 1
         if not yes:
             result.add("dry-run", plan + "; run with --yes", Severity.WARNING)
             continue
@@ -409,6 +440,9 @@ def youtube(
             uploaded = upload_video(access, video, meta, run)
         except YouTubeError as exc:
             result.add("youtube-failed", f"{item.name}: {exc}")
+            if "quota" in str(exc).lower():
+                result.add("quota", "YouTube's daily quota is spent: run again tomorrow", Severity.ERROR)
+                return result
             continue
         url = watch_url(uploaded)
         media.write(lock_path, media.upsert(lock, {**entry, "youtube": url}))
