@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import xml.etree.ElementTree as ET
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -205,3 +206,83 @@ def test_youtube_chapters_last_at_least_ten_seconds_and_need_three() -> None:
 def test_the_first_youtube_chapter_takes_its_name_from_the_setting() -> None:
     timings = _timings(("Title", 0.0, 12.0), ("Two", 12.5, 30.0), ("Three", 30.5, 60.0))
     assert publish.youtube_chapters(timings, intro=0.0, first="Introducción")[0] == "0:00 Introducción"
+
+
+def test_episodes_follow_apple_titles_numbers_and_serial_order(tmp_path: Path) -> None:
+    (tmp_path / "ch").mkdir()
+    (tmp_path / "ch" / "ch17.qmd").write_text('---\ntitle: "17. Code Quality"\n---\n\nText\n', encoding="utf-8")
+    (tmp_path / "ch" / "ch02.qmd").write_text("# 2. Design Principles {#sec-x}\n", encoding="utf-8")
+    lock = {
+        "videos": [
+            {
+                "id": "en/overview",
+                "subject": {"kind": "overview"},
+                "language": "en",
+                "title": "Book: overview",
+                "seconds": 90,
+                "files": {"mp3": "https://x/o.mp3"},
+            },
+            {
+                "id": "en/ch02",
+                "subject": {"kind": "chapter", "source": "ch/ch02.qmd"},
+                "language": "en",
+                "title": "Book: chapter 2, Design Principles",
+                "seconds": 80,
+                "files": {"mp3": "https://x/2.mp3"},
+            },
+            {
+                "id": "en/ch17",
+                "subject": {"kind": "chapter", "source": "ch/ch17.qmd"},
+                "language": "en",
+                "title": "Book: chapter 17, Code Quality",
+                "seconds": 80,
+                "files": {"mp3": "https://x/17.mp3"},
+            },
+        ]
+    }
+    book = publish.Book("Book", "Summary", "https://site/", "o/r")
+    settings = Settings()
+    rss = ET.fromstring(publish.feed(lock, book, settings, "en", NOW, heads=publish.headings(tmp_path, lock)))
+    it = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
+    assert rss.find(f"channel/{it}type").text == "serial"  # type: ignore[union-attr]
+    items = rss.findall("channel/item")
+    assert [i.findtext("title") for i in items] == ["Trailer", "Design Principles", "Code Quality"]
+    assert [i.findtext(f"{it}episode") for i in items] == [None, "2", "17"]
+    assert [i.findtext(f"{it}episodeType") for i in items] == ["trailer", "full", "full"]
+    assert items[1].findtext("description") == settings.publish.disclosure
+
+
+def test_feed_texts_come_from_the_settings() -> None:
+    lock = {
+        "videos": [
+            {
+                "id": "en/a",
+                "subject": {"kind": "chapter", "source": "a.qmd"},
+                "language": "en",
+                "title": "Book: chapter 3, Tactics",
+                "seconds": 60,
+                "files": {"mp3": "https://x/a.mp3"},
+            }
+        ]
+    }
+    book = publish.Book("Book", "Sum", "https://site/", "o/r")
+    pub = replace(
+        Settings().publish,
+        episode_title="{number}. {name}",
+        episode_description="Chapter {number} of {book}: {site}",
+        podcast_description="{summary}!",
+        podcast_type="episodic",
+    )
+    settings = replace(Settings(), publish=pub)
+    rss = ET.fromstring(publish.feed(lock, book, settings, "en", NOW, heads={"en/a": "3. Tactics"}))
+    item = rss.find("channel/item")
+    assert item is not None and item.findtext("title") == "3. Tactics"
+    assert item.findtext("description") == "Chapter 3 of Book: https://site/"
+    assert rss.findtext("channel/description") == "Sum!"
+    assert rss.findtext("channel/{http://www.itunes.com/dtds/podcast-1.0.dtd}type") == "episodic"
+
+
+def test_a_heading_without_a_number_keeps_the_title() -> None:
+    video = {"id": "en/x", "subject": {"kind": "case"}, "title": "A case"}
+    book = publish.Book("Book", "Sum", "https://site/", "o/r")
+    assert publish.episode(video, "", book, Settings())[:3] == ("A case", Settings().publish.disclosure, None)

@@ -76,6 +76,7 @@ def test_episode_rules() -> None:
     codes = [code for _, code, _ in feed.check(text)]
     assert codes == [
         "feed-cover-not-https",
+        "feed-no-type",
         "episode-no-date",
         "episode-not-mp3",
         "episode-no-length",
@@ -115,3 +116,13 @@ def test_cli(built: tuple[Path, Path], capsys: pytest.CaptureFixture[str]) -> No
     report = json.loads(capsys.readouterr().out)
     assert report["command"] == "feed" and code == 1
     assert [p["code"] for p in report["problems"]] == ["no-episodes"]
+
+
+def test_write_rebuilds_the_feed_from_the_lock(built: tuple[Path, Path]) -> None:  # noqa: F811
+    root, _ = built
+    settings, path = _published(root, author="The Author", owner_email="a@example.org", podcast_image=COVER)
+    path.write_text("stale", encoding="utf-8")
+    result = feed.feed_command(["example"], settings, root=root, write=True)
+    codes = [p.code for p in result.problems]
+    assert codes[0] == "feed-written" and "feed-ready" in codes
+    assert "<itunes:type>serial</itunes:type>" in path.read_text(encoding="utf-8")

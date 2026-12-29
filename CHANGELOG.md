@@ -7,6 +7,12 @@ use semantic versioning.
 
 ### Added
 
+- The podcast feed follows Apple's guide (`MF-DEC-019`): episode titles are the subject's heading
+  without the show's name or number (`publish.episode_title`), the number goes to `itunes:episode`,
+  the overview is the trailer and the show is `serial` (`publish.podcast_type`). Episode, trailer
+  and show descriptions are templates in `[publish]`. `mediaforge feed --write` rewrites the feeds
+  from `media.lock.json` without uploading.
+
 - `media.lock.json` keeps optional `links` (`feed`, `spotify`, `apple`, `youtube`) that the book
   site shows beside the overview (HandbookForge `HF-DEC-021`). `publish` sets `feed`, every later
   write keeps them, and `mediaforge links BOOK --spotify URL` sets the others once the owner has
@@ -15,6 +21,9 @@ use semantic versioning.
   book site can show them from its own address.
 
 ### Changed
+
+- Feeds written from this version change every episode title: run `mediaforge feed --write` and
+  commit the feed. Set `publish.episode_title` to keep another format.
 
 - DiagramForge v0.9.0 (`5d40f8d`), whose cards can be drawn with their parts.
 

@@ -19,6 +19,18 @@ RSS 2.0 feed per language at `publish.podcast_feed` (default `podcast/<language>
 source repository, with the iTunes tags Apple Podcasts and Spotify require (`publish.author`,
 `owner_email`, `podcast_image`, `podcast_category`). The enclosures point at the release.
 
+Episodes follow Apple's RSS guide (`MF-DEC-019`). The title is the subject's heading without its
+number and never repeats the show's name (`publish.episode_title`, default `{name}`); a numbered
+heading such as `17. Code Quality` gives `itunes:episode` 17; the overview is the show's trailer
+(`publish.trailer_title`); the show is `serial`, oldest first (`publish.podcast_type`). The
+descriptions are templates: `publish.episode_description`, `trailer_description` and
+`podcast_description`, with the fields `{name}`, `{number}`, `{title}`, `{book}`, `{site}`,
+`{summary}` and `{disclosure}`. After changing them, write the feeds again without uploading:
+
+```bash
+uv run mediaforge feed solutions --write
+```
+
 ## The cover
 
 Unless `publish.podcast_image` names a cover of your own, `publish` draws one at

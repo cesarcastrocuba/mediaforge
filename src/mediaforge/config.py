@@ -98,6 +98,15 @@ class Publish:
     youtube_category: str = "27"  # YouTube's category id; 27 is Education
     youtube_synthetic: bool = False  # YouTube's "altered or synthetic content" label (status.containsSyntheticMedia)
     podcast_category: str = "Technology"
+    # The feed's text (MF-DEC-019). Apple asks for episode titles without the show's name or the
+    # episode number; the number goes to itunes:episode. Fields: {name} (the subject's heading
+    # without its number), {number}, {title} (the video's title), {book}, {site}, {summary}, {disclosure}.
+    podcast_type: str = "serial"  # serial: in order, oldest first; episodic: newest first
+    episode_title: str = "{name}"
+    episode_description: str = "{disclosure}"
+    trailer_title: str = "Trailer"  # the overview, marked as the show's trailer
+    trailer_description: str = "{disclosure}"
+    podcast_description: str = "{summary} {disclosure}"
 
 
 @dataclass(frozen=True)
@@ -178,6 +187,11 @@ def _from_env(environ: Mapping[str, str]) -> dict[str, dict[str, str]]:
     return values
 
 
+FEED_FIELDS = ("name", "number", "title", "book", "site", "summary", "disclosure")
+FEED_TEXTS = ("episode_title", "episode_description", "trailer_title", "trailer_description", "podcast_description")
+FEED_HELP = ", ".join("{" + f + "}" for f in FEED_FIELDS)
+
+
 def _read(path: Path) -> dict[str, Any]:
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
@@ -211,6 +225,13 @@ def load(
         raise ConfigError(f"sources.kind {settings.sources.kind!r}: MediaForge reads only {known} (MF-DEC-015)")
     if settings.publish.youtube_privacy not in ("private", "unlisted", "public"):
         raise ConfigError(f"publish.youtube_privacy {settings.publish.youtube_privacy!r}: private, unlisted or public")
+    if settings.publish.podcast_type not in ("serial", "episodic"):
+        raise ConfigError(f"publish.podcast_type {settings.publish.podcast_type!r}: serial or episodic")
+    for key in FEED_TEXTS:
+        try:
+            getattr(settings.publish, key).format(**dict.fromkeys(FEED_FIELDS, ""))
+        except (KeyError, IndexError, ValueError) as exc:
+            raise ConfigError(f"publish.{key}: unknown field or bad braces ({exc}); use {FEED_HELP}") from exc
     if not settings.publish.disclosure.strip():
         raise ConfigError("publish.disclosure cannot be empty: the AI-voice note is always shown")
     return settings, sources
@@ -244,7 +265,8 @@ TEMPLATE_NOTES = {
     "brand": "The DesignForge theme of the scenes, and the series named above the title.",
     "publish": "Where publish uploads (the book's GitHub release), the AI-voice note shown with every video\n"
     "# (cannot be empty) and the podcast feed (MF-DEC-011). Public values: they appear in the feed.\n"
-    "# youtube_*: mediaforge youtube (MF-DEC-017); youtube_client is your Google OAuth client file.",
+    "# youtube_*: mediaforge youtube (MF-DEC-017); youtube_client is your Google OAuth client file.\n"
+    "# episode_*, trailer_*, podcast_description, podcast_type: the feed's text (MF-DEC-019).",
 }
 
 
