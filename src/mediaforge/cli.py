@@ -146,6 +146,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument(
         "--online", action="store_true", help="also fetch the feed, its cover and audio at their addresses"
     )
+    sub.add_argument(
+        "--write", action="store_true", help="first write the feed again from media.lock.json, uploading nothing"
+    )
     _common(sub)
 
     sub = commands.add_parser("init", help=f"write a commented {PROJECT_FILE} with every setting")
@@ -241,7 +244,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = links_command(args.books, load(root)[0], changes, root=root)
         elif args.command == "feed":
             root = Path(args.root)
-            result = feed_command(args.books, load(root)[0], root=root, online=args.online)
+            result = feed_command(args.books, load(root)[0], root=root, online=args.online, write=args.write)
         elif args.command == "init":
             result = init_command(Path(args.root), force=args.force)
         elif args.command == "config":

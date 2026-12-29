@@ -17,6 +17,7 @@ PNG or JPEG of 1400 to 3000 pixels) and the start of the newest episode's audio.
 from __future__ import annotations
 
 import io
+import re
 import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from email.utils import parsedate_to_datetime
@@ -88,6 +89,9 @@ def check(text: str) -> list[Finding]:
         found.append((warning, "feed-no-category", "Apple Podcasts asks for itunes:category: publish.podcast_category"))
     if not _text(channel, "language"):
         found.append((warning, "feed-no-language", "the feed names no language"))
+    show = _text(channel, "title")
+    if channel.find(f"{ITUNES}type") is None:
+        found.append((warning, "feed-no-type", "no itunes:type: publish.podcast_type (serial or episodic)"))
     items = channel.findall("item")
     if not items:
         found.append((error, "feed-no-episode", "no episode yet: publish a video with its MP3 first"))
@@ -96,6 +100,14 @@ def check(text: str) -> list[Finding]:
         where = _text(item, "title") or f"episode {index}"
         if not _text(item, "title"):
             found.append((error, "episode-no-title", f"{where}: no title"))
+        elif show and re.search(rf"\b{re.escape(show)}\b", where, flags=re.IGNORECASE):
+            found.append(
+                (
+                    warning,
+                    "episode-title-show",
+                    f"{where}: Apple asks not to repeat the show's name in an episode title",
+                )
+            )
         guid = _text(item, "guid")
         if not guid:
             found.append((error, "episode-no-guid", f"{where}: no guid"))
@@ -178,12 +190,24 @@ def _cover(data: bytes, url: str) -> list[Finding]:
 
 
 def feed_command(
-    books: Sequence[str], settings: Settings, *, root: Path = Path("."), online: bool = False, run: Http = send
+    books: Sequence[str],
+    settings: Settings,
+    *,
+    root: Path = Path("."),
+    online: bool = False,
+    write: bool = False,
+    run: Http = send,
 ) -> Result:
     result = Result(command="feed", product=PRODUCT)
     pub = settings.publish
     for book_name in books:
         repo = pipeline.find_book(book_name, settings, root)
+        if write:
+            from .publish import write_feeds  # publish imports this module
+
+            for written in write_feeds(repo, settings):
+                result.artifacts.append(str(written))
+                result.add("feed-written", f"{repo.name}: wrote {written} from {media.FILE}; commit it", Severity.INFO)
         book = book_of(sources.read(repo))
         repository = pub.repository or book.repository
         lock = media.read(repo / media.FILE)
