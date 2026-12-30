@@ -104,8 +104,8 @@ source = { git = "https://github.com/cesarcastrocuba/coreforge?rev=1bdb39e9c0501
 
 [[package]]
 name = "designforge"
-version = "0.22.0"
-source = { git = "https://github.com/cesarcastrocuba/designforge?rev=075193835cd86a1839facf19c65e6bc2646c8ec7#075193835cd86a1839facf19c65e6bc2646c8ec7" }
+version = "0.23.0"
+source = { git = "https://github.com/cesarcastrocuba/designforge?rev=6253eeb04f7a636fbc8e3ffeef72d761fa0c97a1#6253eeb04f7a636fbc8e3ffeef72d761fa0c97a1" }
 dependencies = [
     { name = "coreforge" },
     { name = "jsonschema" },
@@ -329,7 +329,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=1bdb39e9c0501011e3117ad0e34add2dd257ca49" },
-    { name = "designforge", extras = ["images"], git = "https://github.com/cesarcastrocuba/designforge?rev=075193835cd86a1839facf19c65e6bc2646c8ec7" },
+    { name = "designforge", extras = ["images"], git = "https://github.com/cesarcastrocuba/designforge?rev=6253eeb04f7a636fbc8e3ffeef72d761fa0c97a1" },
     { name = "diagramforge", git = "https://github.com/cesarcastrocuba/diagramforge?rev=675bd5d338f3bab1becbf6f0a1b8730e11b19e46" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
