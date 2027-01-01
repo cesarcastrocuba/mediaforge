@@ -118,8 +118,8 @@ images = [
 
 [[package]]
 name = "diagramforge"
-version = "0.13.0"
-source = { git = "https://github.com/cesarcastrocuba/diagramforge?rev=8c50e82b11b5efe0c92f71dbf48ff500ceb6ca4c#8c50e82b11b5efe0c92f71dbf48ff500ceb6ca4c" }
+version = "0.14.0"
+source = { git = "https://github.com/cesarcastrocuba/diagramforge?rev=cac4dd175681497be8269baa41eaf892a190d9e7#cac4dd175681497be8269baa41eaf892a190d9e7" }
 dependencies = [
     { name = "lxml" },
     { name = "pydantic" },
@@ -330,7 +330,7 @@ dev = [
 requires-dist = [
     { name = "coreforge", git = "https://github.com/cesarcastrocuba/coreforge?rev=1bdb39e9c0501011e3117ad0e34add2dd257ca49" },
     { name = "designforge", extras = ["images"], git = "https://github.com/cesarcastrocuba/designforge?rev=19c531809a2fb8c4b110d277155ba37a4b110eb4" },
-    { name = "diagramforge", git = "https://github.com/cesarcastrocuba/diagramforge?rev=8c50e82b11b5efe0c92f71dbf48ff500ceb6ca4c" },
+    { name = "diagramforge", git = "https://github.com/cesarcastrocuba/diagramforge?rev=cac4dd175681497be8269baa41eaf892a190d9e7" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.7" },

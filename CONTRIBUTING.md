@@ -46,7 +46,7 @@ or this table drift.
 | Runner | ubuntu-24.04 |
 | CoreForge | v0.27.0 |
 | DesignForge | v0.23.2 |
-| DiagramForge | v0.13.0 |
+| DiagramForge | v0.14.0 |
 <!-- coreforge:stack:end -->
 
 ## Versions, links and tests
@@ -62,7 +62,7 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 | MediaForge (this repository) | 0.2.0 |
 | CoreForge | v0.27.0 |
 | DesignForge | v0.23.2 |
-| DiagramForge | v0.13.0 |
+| DiagramForge | v0.14.0 |
 <!-- coreforge:versions:end -->
 
 <!-- coreforge:links:begin -->
